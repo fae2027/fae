@@ -32,7 +32,7 @@ export const config = {
   qrSecret: composer ? composer.input.qrSecret.expose() : required('QR_SECRET', isProd ? undefined : 'dev-qr-secret-change-me'),
   publicUrl: process.env.PUBLIC_URL || 'http://localhost:8080',
   // The dashboard on GitHub Pages calls the API from this origin.
-  corsOrigins: (process.env.CORS_ORIGINS || 'https://noha2026.github.io').split(',').map((s) => s.trim()).filter(Boolean),
+  corsOrigins: (process.env.CORS_ORIGINS || 'https://fae2027.github.io,https://noha2026.github.io').split(',').map((s) => s.trim()).filter(Boolean),
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT || 587),
