@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, download, qs } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import { InviteBadge, StatusBadge, useToast } from '../components/ui.jsx';
-import AttendeeDrawer from '../components/AttendeeDrawer.jsx';
+import AttendeeDrawer, { CATEGORIES } from '../components/AttendeeDrawer.jsx';
 
 const PAGE = 50;
 
@@ -67,6 +67,16 @@ export default function Attendees({ user }) {
         </div>
       </div>
 
+      {selected.size === 0 && data.total > 0 && Object.keys(activeFilter).length > 0 && (
+        <div className="row small muted" style={{ marginBottom: 8 }}>
+          <span>{t('Change category of all')} {data.total} {t('filtered attendees')}:</span>
+          <select className="sm" value="" onChange={(e) => e.target.value && window.confirm(`${t('Are you sure?')} (${data.total})`) && bulk(() => api.post('/attendees/bulk-update', { filter: activeFilter, field: 'category', value: e.target.value }), t('Saved'))}>
+            <option value="">{t('Change category…')}</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+          </select>
+        </div>
+      )}
+
       {selected.size > 0 && (
         <div className="alert info row">
           <b>{selected.size} {t('selected')}</b>
@@ -74,6 +84,10 @@ export default function Attendees({ user }) {
           <button className="sm" onClick={() => bulk(() => api.post('/invitations/mark-sent', { ids }), t('Saved'))}>{t('Mark as invited')}</button>
           <button className="sm" onClick={() => download('POST', '/attendees/badges.pdf', { ids }, 'badges.pdf')}>{t('Badges PDF')}</button>
           <button className="sm" onClick={() => download('POST', '/attendees/qr-pages.pdf', { ids }, 'qr-codes.pdf')}>{t('QR pages PDF')}</button>
+          <select className="sm" value="" onChange={(e) => e.target.value && bulk(() => api.post('/attendees/bulk-update', { ids, field: 'category', value: e.target.value }), t('Saved'))}>
+            <option value="">{t('Change category…')}</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+          </select>
           <button className="sm" onClick={() => setSelected(new Set())}>{t('Cancel')}</button>
         </div>
       )}

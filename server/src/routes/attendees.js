@@ -6,7 +6,7 @@ import { normalizeRecord, FIELD_KEYS } from '../lib/fields.js';
 import { getSettings } from '../lib/settings.js';
 import { qrPng } from '../lib/qr.js';
 import { writeBadges, writeQrPages } from '../lib/badge.js';
-import { countryAr, refreshCustomCountries } from '../lib/countries.js';
+import { countryAr, findCountry, refreshCustomCountries } from '../lib/countries.js';
 
 const r = Router();
 const staff = requireAuth('admin', 'staff');
@@ -88,6 +88,30 @@ r.post('/', staff, async (req, res) => {
     return rows[0];
   });
   res.status(201).json({ attendee: row, warnings });
+});
+
+// Bulk change of one field (category, division, country or organization) for selected or filtered attendees.
+const BULK_FIELDS = ['category', 'division', 'country', 'organization'];
+r.post('/bulk-update', staff, async (req, res) => {
+  const { ids, filter, field, value } = req.body || {};
+  if (!BULK_FIELDS.includes(field)) throw new HttpError(400, 'This field cannot be changed in bulk');
+  let v = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+  if (field === 'category' && !v) throw new HttpError(400, 'Choose a category');
+  if (field === 'country' && v) {
+    await refreshCustomCountries(query);
+    const c = findCountry(v);
+    if (!c) throw new HttpError(400, 'Unknown country. Add it as a new country first.');
+    v = c;
+  }
+  let result;
+  if (Array.isArray(ids) && ids.length) {
+    result = await query(`UPDATE attendees SET ${field} = $1, updated_at = now() WHERE id = ANY($2::uuid[])`, [v || null, ids]);
+  } else if (filter && typeof filter === 'object') {
+    const f = buildFilter(filter);
+    result = await query(`UPDATE attendees a SET ${field} = $${f.params.length + 1}, updated_at = now() ${f.where}`, [...f.params, v || null]);
+  } else throw new HttpError(400, 'Select attendees first');
+  await audit(req.user.id, 'attendee.bulk_update', 'attendee', null, { field, value: v, count: result.rowCount });
+  res.json({ updated: result.rowCount });
 });
 
 r.get('/export.xlsx', staff, async (req, res) => {

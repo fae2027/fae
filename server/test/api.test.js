@@ -362,3 +362,17 @@ describe('membership number and division', () => {
     expect(suggestMapping(['الاسم', 'رقم العضوية', 'الشعبة'])).toMatchObject({ membership_no: 'رقم العضوية', division: 'الشعبة' });
   });
 });
+
+describe('bulk update', () => {
+  it('changes the category of selected or filtered attendees', async () => {
+    const civil = (await request(app).get('/api/attendees?division=Civil').set(as('staff'))).body.rows;
+    const r = await request(app).post('/api/attendees/bulk-update').set(as('staff')).send({ ids: civil.map((a) => a.id), field: 'category', value: 'Guest' });
+    expect(r.body.updated).toBe(1);
+    const f = await request(app).post('/api/attendees/bulk-update').set(as('staff')).send({ filter: { country: 'Egypt' }, field: 'category', value: 'Guest' });
+    expect(f.body.updated).toBeGreaterThan(1);
+    const eg = (await request(app).get('/api/attendees?country=Egypt&limit=500').set(as('staff'))).body.rows;
+    expect(eg.every((a) => a.category === 'Guest')).toBe(true);
+    expect((await request(app).post('/api/attendees/bulk-update').set(as('staff')).send({ ids: [civil[0].id], field: 'email', value: 'x' })).status).toBe(400);
+    expect((await request(app).post('/api/attendees/bulk-update').set(as('scanner')).send({ ids: [civil[0].id], field: 'category', value: 'VIP' })).status).toBe(403);
+  });
+});
