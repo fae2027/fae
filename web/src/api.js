@@ -1,8 +1,8 @@
 // When the dashboard is hosted separately (GitHub Pages), VITE_API_URL points at the API server.
 export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-const TOKEN_KEY = 'aeu_token';
-const USER_KEY = 'aeu_user';
+const TOKEN_KEY = 'fae_token';
+const USER_KEY = 'fae_user';
 
 export const session = {
   get token() { return localStorage.getItem(TOKEN_KEY); },
@@ -29,7 +29,7 @@ async function request(method, path, body, { raw = false } = {}) {
   }
   if (res.status === 401 && path !== '/auth/login') {
     session.clear();
-    window.dispatchEvent(new Event('aeu:logout'));
+    window.dispatchEvent(new Event('fae:logout'));
   }
   if (!res.ok) {
     let data = {};

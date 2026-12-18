@@ -84,7 +84,7 @@ function LogoCard() {
     try {
       await api.put('/settings/logo', { logo: value });
       setLogo(value || null);
-      window.dispatchEvent(new Event('aeu:branding'));
+      window.dispatchEvent(new Event('fae:branding'));
       toast(t('Saved'), 'ok');
     } catch (e) { toast(e.message, 'err'); }
   };

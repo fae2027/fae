@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const K = { server: 'aeu.server', token: 'aeu.token', user: 'aeu.user', queue: 'aeu.queue', roster: 'aeu.roster', gate: 'aeu.gate', lang: 'aeu.lang', local: 'aeu.localScans' };
+const K = { server: 'fae.server', token: 'fae.token', user: 'fae.user', queue: 'fae.queue', roster: 'fae.roster', gate: 'fae.gate', lang: 'fae.lang', local: 'fae.localScans' };
 
 export const store = {
   async load() {

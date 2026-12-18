@@ -26,7 +26,7 @@ try {
 export const config = {
   isProd,
   port: composer ? composer.port : Number(process.env.PORT || 8080),
-  databaseUrl: composer ? composer.dbUrl : required('DATABASE_URL', isProd ? undefined : 'postgres://aeu:aeu@localhost:5432/aeu'),
+  databaseUrl: composer ? composer.dbUrl : required('DATABASE_URL', isProd ? undefined : 'postgres://fae:fae@localhost:5432/fae'),
   databaseSsl: process.env.DATABASE_SSL === 'true',
   jwtSecret: composer ? composer.input.jwtSecret.expose() : required('JWT_SECRET', isProd ? undefined : 'dev-jwt-secret-change-me'),
   qrSecret: composer ? composer.input.qrSecret.expose() : required('QR_SECRET', isProd ? undefined : 'dev-qr-secret-change-me'),

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "AEU Check-in",
-    "slug": "aeu-checkin",
+    "name": "FAE Check-in",
+    "slug": "fae-checkin",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

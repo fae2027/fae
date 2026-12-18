@@ -25,7 +25,7 @@ All phones, laptops and the dashboard talk to the same server and database, so a
 - Export to Excel (with check-in time, gate and staff member), badges as a PDF (A6, bilingual), and a ZIP of QR images.
 
 **QR passes and invitations**
-- Each attendee gets a code (`AEU-1001` …) and a QR pass signed with a server secret (HMAC-SHA256), so passes can't be guessed or forged.
+- Each attendee gets a code (`FAE-1001` …) and a QR pass signed with a server secret (HMAC-SHA256), so passes can't be guessed or forged.
 - Bilingual invitation email with the QR embedded, sent through any SMTP provider. Bulk sending runs in the background at a rate you control, and failures are recorded and can be retried.
 - Editable subject and Arabic/English text with placeholders. Preview any invitation before sending.
 - "Mark as invited" for passes you share another way, such as WhatsApp or print.
@@ -127,10 +127,10 @@ No time for app builds? Every volunteer can open `https://your-server/checkin` i
 ## Development
 
 ```bash
-# PostgreSQL running locally with a database "aeu" (user aeu / password aeu)
+# PostgreSQL running locally with a database "fae" (user fae / password fae)
 cd server && npm install && npm run create-admin -- admin@test.org "Admin" "AdminPass123" admin && npm run dev
 cd web && npm install && npm run dev            # http://localhost:5173 (proxies /api to :8080)
-cd server && npm test                           # API tests against the "aeu_test" database
+cd server && npm test                           # API tests against the "fae_test" database
 node server/scripts/make-sample.js sample.xlsx  # sample file with deliberate errors for trying the import
 ```
 
@@ -148,7 +148,7 @@ node server/scripts/make-sample.js sample.xlsx  # sample file with deliberate er
 | GET/POST/PUT | `/api/users`, PUT `/api/settings`, GET `/api/audit` | admin |
 
 ### QR format
-`AEU1.<code>.<signature>`, where the signature is the first 22 characters of base64url(HMAC-SHA256(QR_SECRET, "AEU1.<code>")). The QR holds no personal data.
+`FAE1.<code>.<signature>`, where the signature is the first 22 characters of base64url(HMAC-SHA256(QR_SECRET, "FAE1.<code>")). The QR holds no personal data.
 
 ## Dashboard on GitHub Pages
 

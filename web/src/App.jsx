@@ -20,9 +20,9 @@ export default function App() {
 
   useEffect(() => {
     const onLogout = () => setUser(null);
-    window.addEventListener('aeu:logout', onLogout);
+    window.addEventListener('fae:logout', onLogout);
     if (session.token) api.get('/auth/me').then((r) => setUser(r.user)).catch(() => {});
-    return () => window.removeEventListener('aeu:logout', onLogout);
+    return () => window.removeEventListener('fae:logout', onLogout);
   }, []);
 
   if (!user) return <Login onLogin={setUser} />;
@@ -45,7 +45,7 @@ export default function App() {
 
   return (
     <div className="layout">
-      <div className="topbar">{branding?.logo ? <img src={branding.logo} alt="" style={{ height: 30, background: '#fff', borderRadius: 4, padding: 2 }} /> : <b>AEU</b>}<div className="spacer" />{langBtn}<button onClick={logout}>{t('Sign out')}</button></div>
+      <div className="topbar">{branding?.logo ? <img src={branding.logo} alt="" style={{ height: 30, background: '#fff', borderRadius: 4, padding: 2 }} /> : <b>FAE</b>}<div className="spacer" />{langBtn}<button onClick={logout}>{t('Sign out')}</button></div>
       <aside className="sidebar">
         <div className="brand">
           {branding?.logo && <img src={branding.logo} alt="" className="brand-logo" />}

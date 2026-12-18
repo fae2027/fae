@@ -12,7 +12,7 @@ const r = Router();
 const staff = requireAuth('admin', 'staff');
 
 export async function nextCode(client) {
-  const { rows } = await client.query("SELECT 'AEU-' || nextval('attendee_code_seq') AS code");
+  const { rows } = await client.query("SELECT 'FAE-' || nextval('attendee_code_seq') AS code");
   return rows[0].code;
 }
 

@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { config } from '../config.js';
 
-// QR payload format: AEU1.<code>.<signature>
+// QR payload format: FAE1.<code>.<signature>
 // The signature is an HMAC of the attendee code, so codes cannot be guessed or forged.
-const PREFIX = 'AEU1';
+const PREFIX = 'FAE1';
 
 function sign(code) {
   return crypto.createHmac('sha256', config.qrSecret).update(`${PREFIX}.${code}`).digest('base64url').slice(0, 22);

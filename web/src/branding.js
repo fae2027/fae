@@ -7,8 +7,8 @@ export function useBranding() {
   useEffect(() => {
     const load = () => api.get('/branding').then(setB).catch(() => {});
     load();
-    window.addEventListener('aeu:branding', load);
-    return () => window.removeEventListener('aeu:branding', load);
+    window.addEventListener('fae:branding', load);
+    return () => window.removeEventListener('fae:branding', load);
   }, []);
   return b;
 }

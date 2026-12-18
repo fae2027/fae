@@ -153,9 +153,9 @@ const ar = {
 const I18n = createContext(null);
 
 export function I18nProvider({ children }) {
-  const [lang, setLang] = useState(() => localStorage.getItem('aeu_lang') || 'ar');
+  const [lang, setLang] = useState(() => localStorage.getItem('fae_lang') || 'ar');
   useEffect(() => {
-    localStorage.setItem('aeu_lang', lang);
+    localStorage.setItem('fae_lang', lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);

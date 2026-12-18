@@ -35,5 +35,5 @@ services:
 databases:
   - name: fae-db
     plan: free             # Render deletes free databases 30 days after creation: create it close to the event or upgrade
-    databaseName: aeu
-    user: aeu
+    databaseName: fae
+    user: fae

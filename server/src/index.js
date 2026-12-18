@@ -20,5 +20,5 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
 }
 
 createApp().listen(config.port, () => {
-  console.log(`AEU conference server listening on port ${config.port}`);
+  console.log(`FAE conference server listening on port ${config.port}`);
 });

@@ -5,14 +5,14 @@ import { call, store } from './api';
 
 const codeFromQr = (raw) => {
   const parts = String(raw || '').trim().split('.');
-  return parts.length === 3 && parts[0] === 'AEU1' ? parts[1] : null;
+  return parts.length === 3 && parts[0] === 'FAE1' ? parts[1] : null;
 };
 
 async function deviceId() {
-  let id = await AsyncStorage.getItem('aeu.device');
+  let id = await AsyncStorage.getItem('fae.device');
   if (!id) {
     id = `m-${Math.random().toString(36).slice(2, 10)}`;
-    await AsyncStorage.setItem('aeu.device', id);
+    await AsyncStorage.setItem('fae.device', id);
   }
   return id;
 }

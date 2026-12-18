@@ -74,7 +74,7 @@ describe('attendees', () => {
       .send({ full_name: '  Huda   Saleh ', email: 'HUDA@Example.org', country: 'الإمارات', phone: '٠٠٩٧١ ٥٠ ١٢٣ ٤٥٦٧' });
     expect(r.status).toBe(201);
     expect(r.body.attendee).toMatchObject({ full_name: 'Huda Saleh', email: 'huda@example.org', country: 'United Arab Emirates', phone: '+971501234567', category: 'Delegate' });
-    expect(r.body.attendee.code).toMatch(/^AEU-\d+$/);
+    expect(r.body.attendee.code).toMatch(/^FAE-\d+$/);
     id = r.body.attendee.id;
   });
   it('rejects duplicates and invalid data with field errors', async () => {
@@ -173,10 +173,10 @@ describe('check-in', () => {
     expect(r2.body.previous.gate).toBe('Gate A');
   });
   it('rejects forged and malformed codes', async () => {
-    const forged = `AEU1.${ali.code}.AAAAAAAAAAAAAAAAAAAAAA`;
+    const forged = `FAE1.${ali.code}.AAAAAAAAAAAAAAAAAAAAAA`;
     expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: forged })).body.status).toBe('invalid');
     expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: 'https://example.org' })).body.status).toBe('invalid');
-    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: qrPayload('AEU-999999') })).body.status).toBe('not_found');
+    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: qrPayload('FAE-999999') })).body.status).toBe('not_found');
   });
   it('handles parallel scans of the same code from two devices', async () => {
     const sara = (await request(app).get('/api/attendees?q=sara@example.org').set(as('staff'))).body.rows[0];

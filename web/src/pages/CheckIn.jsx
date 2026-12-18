@@ -15,12 +15,12 @@ export default function CheckIn() {
   const handleRef = useRef(() => {});
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
-  const [gate, setGate] = useState(() => localStorage.getItem('aeu_gate') || '');
+  const [gate, setGate] = useState(() => localStorage.getItem('fae_gate') || '');
   const [q, setQ] = useState('');
   const [matches, setMatches] = useState([]);
   const [recent, setRecent] = useState([]);
 
-  useEffect(() => localStorage.setItem('aeu_gate', gate), [gate]);
+  useEffect(() => localStorage.setItem('fae_gate', gate), [gate]);
   const loadRecent = useCallback(() => api.get('/checkin/recent?limit=10&mine=1').then((r) => setRecent(r.rows)).catch(() => {}), []);
   useEffect(() => { loadRecent(); }, [loadRecent]);
 

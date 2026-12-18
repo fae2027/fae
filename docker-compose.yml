@@ -7,9 +7,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: aeu
+      POSTGRES_USER: fae
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: aeu
+      POSTGRES_DB: fae
     volumes:
       - pgdata:/var/lib/postgresql/data
   app:
@@ -18,7 +18,7 @@ services:
     depends_on: [db]
     env_file: .env
     environment:
-      DATABASE_URL: postgres://aeu:${POSTGRES_PASSWORD}@db:5432/aeu
+      DATABASE_URL: postgres://fae:${POSTGRES_PASSWORD}@db:5432/fae
     ports:
       - "8080:8080"
 volumes:
