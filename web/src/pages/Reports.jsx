@@ -58,6 +58,9 @@ export default function Reports() {
             <tr>
               <th>{t('Code')}</th>
               <th>{t('Full name')}</th>
+              <th>{t('Membership no.')}</th>
+              <th>{t('Division')}</th>
+              <th>{t('Organization')}</th>
               <th>{t('Country')}</th>
               <th>{t('Check-in time')}</th>
               <th>{t('Gate')}</th>
@@ -68,14 +71,17 @@ export default function Reports() {
             {data.rows.map((a) => (
               <tr key={a.id}>
                 <td className="mono small">{a.code}</td>
-                <td>{name(a)}<div className="muted small">{[a.membership_no, a.division, a.organization].filter(Boolean).join(' · ')}</div></td>
+                <td>{name(a)}</td>
+                <td className="mono small">{a.membership_no || ''}</td>
+                <td className="small">{a.division || ''}</td>
+                <td className="small">{a.organization || ''}</td>
                 <td>{lang === 'ar' ? a.country_ar : a.country}</td>
                 <td className="small">{fmtTime(a.first_in, lang) || '—'}</td>
                 <td className="small">{a.first_in_gate || ''}</td>
                 <td>{a.status === 'present' ? <span className="badge ok">{t('Attended')}</span> : <span className="badge grey">{t('Absent')}</span>}</td>
               </tr>
             ))}
-            {!loading && data.rows.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 30 }}>{t('No attendees found')}</td></tr>}
+            {!loading && data.rows.length === 0 && <tr><td colSpan={9} className="muted" style={{ textAlign: 'center', padding: 30 }}>{t('No attendees found')}</td></tr>}
           </tbody>
         </table>
       </div>
