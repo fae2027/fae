@@ -155,7 +155,7 @@ node server/scripts/make-sample.js sample.xlsx  # sample file with deliberate er
 The dashboard can also be served from GitHub Pages (`https://<owner>.github.io/<repo>/`).
 `.github/workflows/pages.yml` builds `web/` with:
 
-- `VITE_API_URL`: the API server address (repository variable `API_URL`, default `https://fae.onrender.com`)
+- `VITE_API_URL`: the API server address (repository variable `API_URL`, default: the Prisma Compute production address)
 - `VITE_BASE`: `/<repo>/`
 - `VITE_HASH_ROUTER=true`: Pages cannot serve deep links, so pages use `#/` URLs
 

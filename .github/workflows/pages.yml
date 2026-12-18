@@ -28,7 +28,7 @@ jobs:
         working-directory: web
         env:
           # Address of the API server (set as a repository variable named API_URL).
-          VITE_API_URL: ${{ vars.API_URL || 'https://fae.onrender.com' }}
+          VITE_API_URL: ${{ vars.API_URL || 'https://xjydrcdzp043zmlfzzuhwgl9.fra.prisma.build' }}
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_HASH_ROUTER: 'true'
       - uses: actions/upload-pages-artifact@v3
