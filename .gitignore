@@ -5,3 +5,5 @@ dist/
 scanner/.expo/
 scanner/ios/
 scanner/android/
+.prisma-composer/
+.alchemy/
