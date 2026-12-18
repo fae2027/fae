@@ -23,6 +23,8 @@ fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(path.join(distDir, 'server'), { recursive: true });
 fs.cpSync(path.join(serverDir, 'src'), path.join(distDir, 'server', 'src'), { recursive: true });
 fs.cpSync(path.join(serverDir, 'migrations'), path.join(distDir, 'server', 'migrations'), { recursive: true });
+// Fonts (Arabic PDF text) and the default logo are read from server/assets at runtime.
+fs.cpSync(path.join(serverDir, 'assets'), path.join(distDir, 'server', 'assets'), { recursive: true });
 fs.cpSync(path.join(webDir, 'dist'), path.join(distDir, 'web', 'dist'), { recursive: true });
 fs.cpSync(path.join(serverDir, 'package.json'), path.join(distDir, 'server', 'package.json'));
 
