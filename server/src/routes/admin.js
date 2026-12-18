@@ -8,6 +8,7 @@ import { requireAuth, signToken, HttpError } from '../auth.js';
 import { getSettings, saveSettings } from '../lib/settings.js';
 import { sendInvitation, buildInvitation, mailConfigured } from '../lib/mailer.js';
 import { qrPng } from '../lib/qr.js';
+import { qrPageBuffer } from '../lib/badge.js';
 import { config } from '../config.js';
 import { buildFilter } from './attendees.js';
 
@@ -218,17 +219,18 @@ r.post('/invitations/mark-sent', staff, async (req, res) => {
   res.json({ updated: rowCount });
 });
 
-// ZIP of QR PNG files named by code and name, for printing or sending through other channels.
+// ZIP with one QR page (PDF: logo, name, country, QR) per attendee, named by code and name.
 r.post('/qr-codes.zip', staff, async (req, res) => {
   const f = buildFilter(req.body?.filter || {});
-  const { rows } = await query(`SELECT a.code, a.full_name FROM attendees a ${f.where} ORDER BY a.code`, f.params);
+  const { rows } = await query(`SELECT a.* FROM attendees a ${f.where} ORDER BY a.code`, f.params);
+  const settings = await getSettings();
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', 'attachment; filename="qr-codes.zip"');
   const zip = new ZipArchive({ zlib: { level: 6 } });
   zip.pipe(res);
   for (const a of rows) {
     const safe = a.full_name.replace(/[\\/:*?"<>|]+/g, '').slice(0, 60);
-    zip.append(await qrPng(a.code, 600), { name: `${a.code} - ${safe}.png` });
+    zip.append(await qrPageBuffer(a, settings), { name: `${a.code} - ${safe}.pdf` });
   }
   await zip.finalize();
   await audit(req.user.id, 'qr.export', 'attendee', null, { count: rows.length });

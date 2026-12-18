@@ -41,6 +41,7 @@ const ar = {
   'Export Excel': 'تصدير Excel',
   'Badges PDF': 'بطاقات PDF',
   'QR codes ZIP': 'رموز QR مضغوطة',
+  'QR pages PDF': 'صفحات QR بالاسم والدولة',
   'Send invitations': 'إرسال الدعوات',
   'Mark as invited': 'تحديد كمدعو',
   'selected': 'محدد',

@@ -69,3 +69,68 @@ export async function writeBadges(attendees, settings, stream) {
   if (attendees.length === 0) doc.addPage().font('Helvetica').text('No attendees', 20, 20);
   doc.end();
 }
+
+// QR page: A5 portrait (148 x 210 mm) with the union logo, the attendee's name and country,
+// and a large QR code. Used for "Download QR", the QR ZIP and invitation attachments.
+const PW = 419.53;
+const PH = 595.28;
+
+function centered(doc, text, y, { font, arFont, size, color = '#111827' }) {
+  if (!text) return y;
+  doc.fillColor(color).font(hasArabic(text) ? arFont : font).fontSize(size)
+    .text(text, 30, y, opts(text, { width: PW - 60, align: 'center' }));
+  return doc.y;
+}
+
+function drawQrPage(doc, a, png, settings, logo) {
+  doc.rect(0, 0, PW, PH).fill('#ffffff');
+  doc.rect(0, 0, PW, 8).fill('#0b3a63');
+  doc.rect(0, PH - 8, PW, 8).fill('#c8a24a');
+
+  let y = 30;
+  if (logo) {
+    try { doc.image(logo.buffer, (PW - 110) / 2, y, { fit: [110, 110], align: 'center', valign: 'center' }); y += 118; } catch { /* unreadable logo: page still prints */ }
+  }
+  y = centered(doc, settings.event_name_ar, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 15, color: '#0b3a63' });
+  y = centered(doc, settings.event_name_en, y + 2, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 11, color: '#0b3a63' });
+
+  const qrSize = 220;
+  const qrY = Math.max(y + 14, 210);
+  doc.image(png, (PW - qrSize) / 2, qrY, { width: qrSize });
+  y = qrY + qrSize + 10;
+
+  y = centered(doc, a.full_name, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: a.full_name.length > 30 ? 17 : 21 });
+  if (a.full_name_ar && a.full_name_ar !== a.full_name) y = centered(doc, a.full_name_ar, y + 2, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 19 });
+  if (a.country) {
+    const ar = countryAr(a.country);
+    y = centered(doc, ar && ar !== a.country ? ar : a.country, y + 6, { font: 'Helvetica', arFont: AR, size: 15, color: '#374151' });
+    if (ar && ar !== a.country) y = centered(doc, a.country, y, { font: 'Helvetica', arFont: AR, size: 12, color: '#374151' });
+  }
+  doc.fillColor('#6b7280').font('Courier-Bold').fontSize(12).text(a.code, 30, PH - 36, { width: PW - 60, align: 'center' });
+}
+
+/** Streams a PDF with one QR page per attendee to the writable stream. */
+export async function writeQrPages(attendees, settings, stream) {
+  const doc = new PDFDocument({ size: [PW, PH], margin: 0, autoFirstPage: false, info: { Title: 'QR codes' } });
+  doc.pipe(stream);
+  const logo = logoImage(settings);
+  for (const a of attendees) {
+    const png = await qrPng(a.code, 600);
+    doc.addPage();
+    drawQrPage(doc, a, png, settings, logo);
+  }
+  if (attendees.length === 0) doc.addPage().font('Helvetica').text('No attendees', 20, 20);
+  doc.end();
+}
+
+/** One attendee's QR page as a PDF buffer (for ZIP files and email attachments). */
+export async function qrPageBuffer(attendee, settings) {
+  const chunks = [];
+  const { PassThrough } = await import('node:stream');
+  const sink = new PassThrough();
+  sink.on('data', (c) => chunks.push(c));
+  const done = new Promise((ok, fail) => { sink.on('end', ok); sink.on('error', fail); });
+  await writeQrPages([attendee], settings, sink);
+  await done;
+  return Buffer.concat(chunks);
+}

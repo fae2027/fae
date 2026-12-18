@@ -116,7 +116,7 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
                 {!record.checked_in_at
                   ? <button className="primary sm" disabled={busy} onClick={() => act(() => api.post('/checkin/manual', { attendee_id: id, gate: 'Dashboard' }), t('Checked in'))}>{t('Check in now')}</button>
                   : <button className="sm danger" disabled={busy} onClick={() => window.confirm(t('Are you sure?')) && act(() => api.post(`/checkin/${id}/undo`))}>{t('Undo check-in')}</button>}
-                <button className="sm" onClick={() => download('GET', `/attendees/${id}/qr.png`, undefined, `${record.code}.png`)}>{t('Download QR')}</button>
+                <button className="sm" onClick={() => download('GET', `/attendees/${id}/qr.pdf`, undefined, `${record.code}.pdf`)}>{t('Download QR')}</button>
                 <button className="sm" onClick={() => download('POST', '/attendees/badges.pdf', { ids: [id] }, `${record.code}-badge.pdf`)}>{t('Badge')}</button>
                 <button className="sm" onClick={() => setPreview(true)}>{t('Preview invitation')}</button>
                 <button className="sm" disabled={busy || !record.email} onClick={() => act(() => api.post('/invitations/send', { ids: [id] }), t('Sending…'))}>{t('Send invitation')}</button>

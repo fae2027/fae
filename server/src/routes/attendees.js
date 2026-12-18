@@ -5,7 +5,7 @@ import { requireAuth, HttpError } from '../auth.js';
 import { normalizeRecord, FIELD_KEYS } from '../lib/fields.js';
 import { getSettings } from '../lib/settings.js';
 import { qrPng } from '../lib/qr.js';
-import { writeBadges } from '../lib/badge.js';
+import { writeBadges, writeQrPages } from '../lib/badge.js';
 import { countryAr } from '../lib/countries.js';
 
 const r = Router();
@@ -136,6 +136,20 @@ r.post('/badges.pdf', staff, async (req, res) => {
   await writeBadges(rows, await getSettings(), res);
 });
 
+r.post('/qr-pages.pdf', staff, async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
+  let rows;
+  if (ids && ids.length) rows = (await query('SELECT * FROM attendees WHERE id = ANY($1::uuid[]) ORDER BY full_name', [ids])).rows;
+  else {
+    const { where, params } = buildFilter(req.body?.filter || {});
+    rows = (await query(`SELECT a.* FROM attendees a ${where} ORDER BY a.full_name`, params)).rows;
+  }
+  if (rows.length > 3000) throw new HttpError(400, 'Too many pages in one file. Filter to 3000 or fewer.');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', 'attachment; filename="qr-codes.pdf"');
+  await writeQrPages(rows, await getSettings(), res);
+});
+
 r.get('/:id', staff, async (req, res) => {
   const { rows } = await query('SELECT a.*, u.name AS checked_in_by_name FROM attendees a LEFT JOIN users u ON u.id = a.checked_in_by WHERE a.id = $1', [req.params.id]);
   if (!rows[0]) throw new HttpError(404, 'Attendee not found');
@@ -172,6 +186,14 @@ r.get('/:id/qr.png', staff, async (req, res) => {
   res.setHeader('Content-Type', 'image/png');
   res.setHeader('Content-Disposition', `inline; filename="${rows[0].code}.png"`);
   res.send(await qrPng(rows[0].code, size));
+});
+
+r.get('/:id/qr.pdf', staff, async (req, res) => {
+  const { rows } = await query('SELECT * FROM attendees WHERE id = $1', [req.params.id]);
+  if (!rows[0]) throw new HttpError(404, 'Attendee not found');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${rows[0].code}.pdf"`);
+  await writeQrPages(rows, await getSettings(), res);
 });
 
 export default r;

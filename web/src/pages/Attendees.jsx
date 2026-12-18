@@ -51,6 +51,7 @@ export default function Attendees({ user }) {
         <button className="primary" onClick={() => setOpen('new')}>+ {t('Add attendee')}</button>
         <button onClick={() => download('GET', `/attendees/export.xlsx${qs(activeFilter)}`, undefined, 'attendees.xlsx').catch((e) => toast(e.message, 'err'))}>{t('Export Excel')}</button>
         <button onClick={() => download('POST', '/attendees/badges.pdf', ids.length ? { ids } : { filter: activeFilter }, 'badges.pdf').catch((e) => toast(e.message, 'err'))}>{t('Badges PDF')}</button>
+        <button onClick={() => download('POST', '/attendees/qr-pages.pdf', ids.length ? { ids } : { filter: activeFilter }, 'qr-codes.pdf').catch((e) => toast(e.message, 'err'))}>{t('QR pages PDF')}</button>
         <button onClick={() => download('POST', '/qr-codes.zip', { filter: activeFilter }, 'qr-codes.zip').catch((e) => toast(e.message, 'err'))}>{t('QR codes ZIP')}</button>
       </div>
 
@@ -71,6 +72,7 @@ export default function Attendees({ user }) {
           <button className="sm primary" onClick={() => bulk(() => api.post('/invitations/send', { ids }), t('Sending…'))}>{t('Send invitations')}</button>
           <button className="sm" onClick={() => bulk(() => api.post('/invitations/mark-sent', { ids }), t('Saved'))}>{t('Mark as invited')}</button>
           <button className="sm" onClick={() => download('POST', '/attendees/badges.pdf', { ids }, 'badges.pdf')}>{t('Badges PDF')}</button>
+          <button className="sm" onClick={() => download('POST', '/attendees/qr-pages.pdf', { ids }, 'qr-codes.pdf')}>{t('QR pages PDF')}</button>
           <button className="sm" onClick={() => setSelected(new Set())}>{t('Cancel')}</button>
         </div>
       )}

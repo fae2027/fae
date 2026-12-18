@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
 import { qrPng } from './qr.js';
+import { qrPageBuffer } from './badge.js';
 import { fillTemplate, logoImage } from './settings.js';
 import { countryAr } from './countries.js';
 
@@ -72,6 +73,7 @@ export async function sendInvitation(attendee, settings) {
   if (!attendee.email) throw new Error('Attendee has no email address');
   const { subject, html, text } = buildInvitation(attendee, settings);
   const png = await qrPng(attendee.code, 480);
+  const page = await qrPageBuffer(attendee, settings);
   const logo = logoImage(settings);
   await getTransport().sendMail({
     from: config.smtp.from,
@@ -81,6 +83,8 @@ export async function sendInvitation(attendee, settings) {
     text,
     attachments: [
       { filename: `${attendee.code}.png`, content: png, cid: 'qrcode' },
+      // Printable page with the union logo, name, country and QR code.
+      { filename: `${attendee.code}.pdf`, content: page, contentType: 'application/pdf' },
       ...(logo ? [{ filename: `logo.${logo.mime === 'image/png' ? 'png' : 'jpg'}`, content: logo.buffer, cid: 'logo' }] : []),
     ],
   });

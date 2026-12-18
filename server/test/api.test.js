@@ -97,6 +97,12 @@ describe('attendees', () => {
     expect(qr.headers['content-type']).toBe('image/png');
     const pdf = await request(app).post('/api/attendees/badges.pdf').set(as('staff')).send({ ids: [id] }).buffer(true).parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
     expect(pdf.body.subarray(0, 4).toString()).toBe('%PDF');
+    const bin = (res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); };
+    const page = await request(app).get(`/api/attendees/${id}/qr.pdf`).set(as('staff')).buffer(true).parse(bin);
+    expect(page.headers['content-type']).toBe('application/pdf');
+    expect(page.body.subarray(0, 4).toString()).toBe('%PDF');
+    const pages = await request(app).post('/api/attendees/qr-pages.pdf').set(as('staff')).send({ ids: [id] }).buffer(true).parse(bin);
+    expect(pages.body.subarray(0, 4).toString()).toBe('%PDF');
     const x = await request(app).get('/api/attendees/export.xlsx').set(as('staff')).buffer(true).parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(x.body);
@@ -216,6 +222,7 @@ describe('invitations', () => {
     expect(m.html).toContain('data:image/png;base64'); // mailparser inlines the cid: image
     expect(m.html).toContain('يسعدنا');
     expect(m.attachments[0].contentType).toBe('image/png');
+    expect(m.attachments.some((a) => a.contentType === 'application/pdf' && a.filename.endsWith('.pdf'))).toBe(true);
     const stats = (await request(app).get('/api/stats').set(as('staff'))).body;
     expect(stats.invited).toBe(4);
     // Sending again to "not yet invited" finds nobody.
