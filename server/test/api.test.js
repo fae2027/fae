@@ -315,3 +315,31 @@ describe('countries', () => {
     expect((await request(app).delete('/api/countries/Turkey').set(as('admin'))).status).toBe(200);
   });
 });
+
+describe('email settings', () => {
+  it('lets admins save SMTP settings without ever returning the password, and send a test', async () => {
+    expect((await request(app).get('/api/settings/email').set(as('staff'))).status).toBe(403);
+    const before = await request(app).get('/api/settings/email').set(as('admin'));
+    expect(before.body.source).toBe('server');
+    const put = await request(app).put('/api/settings/email').set(as('admin'))
+      .send({ host: '127.0.0.1', port: 2526, secure: false, user: '', pass: 'abcd efgh ijkl mnop', from: 'FAE <fae@test.org>' });
+    expect(put.status).toBe(200);
+    expect(put.body).toMatchObject({ source: 'dashboard', host: '127.0.0.1', port: 2526, has_password: true });
+    expect(JSON.stringify(put.body)).not.toContain('abcd');
+    const all = await request(app).get('/api/settings').set(as('scanner'));
+    expect(JSON.stringify(all.body)).not.toContain('abcd');
+    // A blank password keeps the saved one.
+    const again = await request(app).put('/api/settings/email').set(as('admin')).send({ host: '127.0.0.1', port: 2526, secure: false, from: 'FAE <fae@test.org>' });
+    expect(again.body.has_password).toBe(true);
+    const n = mails.length;
+    const test = await request(app).post('/api/settings/email/test').set(as('admin')).send({ to: 'me@test.org' });
+    expect(test.status).toBe(200);
+    expect(mails.length).toBe(n + 1);
+    expect(mails[n].from.text).toContain('fae@test.org');
+    const bad = await request(app).put('/api/settings/email').set(as('admin')).send({ host: '127.0.0.1', port: 1, secure: false });
+    expect(bad.status).toBe(200);
+    const fail = await request(app).post('/api/settings/email/test').set(as('admin')).send({ to: 'me@test.org' });
+    expect(fail.status).toBe(400);
+    expect(fail.body.error).toMatch(/Sending failed/);
+  });
+});

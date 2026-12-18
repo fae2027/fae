@@ -33,7 +33,7 @@ export default function Invitations() {
       {!status.mailConfigured && (
         <div className="alert warn">
           <b>{t('Email is not configured on the server')}</b><br />
-          Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM in the server environment (see README). Until then you can download QR codes and badges, or mark attendees as invited when you share their QR another way.
+          {t('An administrator can set up email sending (for example a Gmail account) in Settings → Email sending. Until then you can download QR codes and badges, or mark attendees as invited when you share their QR another way.')}
         </div>
       )}
       <div className="grid grid-4" style={{ marginBottom: 16 }}>

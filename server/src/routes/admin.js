@@ -6,7 +6,7 @@ import PDFDocument from 'pdfkit';
 import { query, audit, tx } from '../db.js';
 import { requireAuth, signToken, HttpError } from '../auth.js';
 import { getSettings, saveSettings } from '../lib/settings.js';
-import { sendInvitation, buildInvitation, mailConfigured } from '../lib/mailer.js';
+import { sendInvitation, buildInvitation, mailConfigured, loadMailSettings, saveMailSettings, sendTestEmail } from '../lib/mailer.js';
 import { qrPng } from '../lib/qr.js';
 import { qrPageBuffer } from '../lib/badge.js';
 import { config } from '../config.js';
@@ -106,7 +106,31 @@ r.put('/users/:id', admin, async (req, res) => {
 });
 
 // ---------- Settings ----------
-r.get('/settings', requireAuth(), async (_req, res) => res.json({ settings: await getSettings(), mailConfigured: mailConfigured() }));
+r.get('/settings', requireAuth(), async (_req, res) => { await loadMailSettings(); res.json({ settings: await getSettings(), mailConfigured: mailConfigured() }); });
+
+// Email (SMTP) settings. The password is never sent back to the browser.
+const publicMail = (m) => ({ source: m.source, host: m.host || '', port: m.port || 465, secure: Boolean(m.secure), user: m.user || '', from: m.from || '', has_password: Boolean(m.pass) });
+r.get('/settings/email', admin, async (_req, res) => res.json(publicMail(await loadMailSettings())));
+r.put('/settings/email', admin, async (req, res) => {
+  const b = req.body || {};
+  if (!String(b.host || '').trim()) throw new HttpError(400, 'SMTP server is required');
+  if (b.from && !/@/.test(String(b.from))) throw new HttpError(400, 'Sender must contain an email address');
+  const m = await saveMailSettings(b);
+  await audit(req.user.id, 'settings.email', 'settings', null, { host: m.host, user: m.user });
+  res.json(publicMail(m));
+});
+r.post('/settings/email/test', admin, async (req, res) => {
+  const to = String(req.body?.to || req.user.email || '').trim();
+  if (!/^\S+@\S+\.\S+$/.test(to)) throw new HttpError(400, 'Enter the email address to send the test to');
+  await loadMailSettings();
+  if (!mailConfigured()) throw new HttpError(400, 'Email is not configured yet');
+  try {
+    await sendTestEmail(to, await getSettings());
+  } catch (e) {
+    throw new HttpError(400, `Sending failed: ${e.message}`);
+  }
+  res.json({ ok: true, to });
+});
 r.put('/settings', admin, async (req, res) => {
   const { logo: _ignored, ...patch } = req.body || {};
   const settings = await saveSettings(patch);
@@ -161,7 +185,7 @@ r.get('/stats', requireAuth(), async (_req, res) => {
 // ---------- Invitations ----------
 let sending = null; // one bulk job at a time: { total, sent, failed, startedAt, done }
 
-r.get('/invitations/status', staff, (_req, res) => res.json({ job: sending, mailConfigured: mailConfigured() }));
+r.get('/invitations/status', staff, async (_req, res) => { await loadMailSettings(); res.json({ job: sending, mailConfigured: mailConfigured() }); });
 
 r.get('/invitations/preview/:id', staff, async (req, res) => {
   const { rows } = await query('SELECT * FROM attendees WHERE id = $1', [req.params.id]);
@@ -174,6 +198,7 @@ r.get('/invitations/preview/:id', staff, async (req, res) => {
 
 // Body: { ids: [...] } or { filter: {...}, onlyUnsent: true }
 r.post('/invitations/send', staff, async (req, res) => {
+  await loadMailSettings();
   if (!mailConfigured()) throw new HttpError(400, 'Email is not configured. Set the SMTP settings on the server first.');
   if (sending && !sending.done) throw new HttpError(409, 'Invitations are already being sent. Wait for the current batch to finish.');
   const { ids, filter = {}, onlyUnsent = true } = req.body || {};

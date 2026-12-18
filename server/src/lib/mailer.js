@@ -1,27 +1,86 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
+import { query } from '../db.js';
 import { qrPng } from './qr.js';
 import { qrPageBuffer } from './badge.js';
 import { fillTemplate, logoImage } from './settings.js';
 import { countryAr } from './countries.js';
 
 let transport;
+let transportKey = '';
+// SMTP settings saved from the dashboard (settings row "smtp") win over the SMTP_* environment variables.
+let saved = null;
+
+/** Reloads the SMTP settings saved from the dashboard. */
+export async function loadMailSettings() {
+  const { rows } = await query("SELECT value FROM settings WHERE key = 'smtp'");
+  saved = rows[0]?.value?.host ? rows[0].value : null;
+  return mailSettings();
+}
+
+/** Current SMTP settings, with the password. */
+export function mailSettings() {
+  if (saved) {
+    return {
+      source: 'dashboard',
+      host: saved.host,
+      port: Number(saved.port) || 465,
+      secure: saved.secure ?? Number(saved.port) === 465,
+      user: saved.user || '',
+      pass: saved.pass || '',
+      from: saved.from || saved.user || config.smtp.from,
+    };
+  }
+  return { source: config.smtp.host ? 'server' : 'none', ...config.smtp };
+}
+
+export async function saveMailSettings(input) {
+  const prev = (await query("SELECT value FROM settings WHERE key = 'smtp'")).rows[0]?.value || {};
+  const value = {
+    host: String(input.host || '').trim(),
+    port: Number(input.port) || 465,
+    secure: input.secure === undefined ? Number(input.port || 465) === 465 : Boolean(input.secure),
+    user: String(input.user || '').trim(),
+    // A blank password keeps the saved one, so the dashboard never needs to show it.
+    pass: input.pass ? String(input.pass).replace(/\s+/g, '') : (prev.pass || ''),
+    from: String(input.from || '').trim(),
+  };
+  await query("INSERT INTO settings (key, value) VALUES ('smtp', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(value)]);
+  closeMailer();
+  return loadMailSettings();
+}
+
 export function mailConfigured() {
-  return Boolean(config.smtp.host);
+  return Boolean(mailSettings().host);
 }
 
 function getTransport() {
-  if (!transport) {
+  const m = mailSettings();
+  const key = JSON.stringify([m.host, m.port, m.secure, m.user, m.pass]);
+  if (!transport || key !== transportKey) {
+    if (transport) transport.close();
+    transportKey = key;
     transport = nodemailer.createTransport({
-      host: config.smtp.host,
-      port: config.smtp.port,
-      secure: config.smtp.secure,
-      auth: config.smtp.user ? { user: config.smtp.user, pass: config.smtp.pass } : undefined,
+      host: m.host,
+      port: m.port,
+      secure: m.secure,
+      auth: m.user ? { user: m.user, pass: m.pass } : undefined,
       pool: true,
       maxConnections: 3,
+      connectionTimeout: 20_000,
     });
   }
   return transport;
+}
+
+/** Sends a short test message so the admin can check the email settings. */
+export async function sendTestEmail(to, settings) {
+  await getTransport().sendMail({
+    from: mailSettings().from,
+    to,
+    subject: `Test email – ${settings.event_name_en} | رسالة تجريبية – ${settings.event_name_ar}`,
+    text: 'Email sending works. / إرسال الإيميلات شغال.',
+  });
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,7 +135,7 @@ export async function sendInvitation(attendee, settings) {
   const page = await qrPageBuffer(attendee, settings);
   const logo = logoImage(settings);
   await getTransport().sendMail({
-    from: config.smtp.from,
+    from: mailSettings().from,
     to: attendee.email,
     subject,
     html,
@@ -93,4 +152,5 @@ export async function sendInvitation(attendee, settings) {
 export function closeMailer() {
   if (transport) transport.close();
   transport = undefined;
+  transportKey = '';
 }

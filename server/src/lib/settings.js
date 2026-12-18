@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS = {
 export async function getSettings() {
   const { rows } = await query('SELECT key, value FROM settings');
   const s = { ...DEFAULT_SETTINGS };
-  for (const r of rows) s[r.key] = r.value;
+  for (const r of rows) if (r.key in DEFAULT_SETTINGS) s[r.key] = r.value; // other rows (e.g. smtp) stay private
   if (!s.logo) s.logo = DEFAULT_LOGO;
   return s;
 }

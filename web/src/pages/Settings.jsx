@@ -32,6 +32,7 @@ export default function Settings({ user }) {
     <div className="grid" style={{ gap: 16, maxWidth: 900 }}>
       <div className="page-head"><h1>{t('Settings')}</h1></div>
       {isAdmin && <LogoCard />}
+      {isAdmin && <EmailCard me={user} />}
       <fieldset disabled={!isAdmin} style={{ border: 0, padding: 0, margin: 0 }} className="grid">
         <div className="card">
           <h2>{t('Event')}</h2>
@@ -103,6 +104,87 @@ function LogoCard() {
         {logo ? <img src={logo} alt="" style={{ maxHeight: 90, maxWidth: 220, border: '1px solid var(--border)', borderRadius: 8, padding: 6, background: '#fff' }} /> : <span className="badge warn">{t('No logo uploaded yet')}</span>}
         <label className="btn">{t('Upload logo')}<input type="file" accept="image/png,image/jpeg" style={{ display: 'none' }} onChange={(e) => pick(e.target.files[0])} /></label>
         {logo && <button className="danger" onClick={() => save('')}>{t('Delete')}</button>}
+      </div>
+    </div>
+  );
+}
+
+const PROVIDERS = {
+  gmail: { host: 'smtp.gmail.com', port: 465, secure: true },
+  outlook: { host: 'smtp.office365.com', port: 587, secure: false },
+};
+const providerOf = (host) => Object.keys(PROVIDERS).find((k) => PROVIDERS[k].host === host) || (host ? 'other' : 'gmail');
+
+// Email sending: a Gmail (or other) account the invitations are sent from.
+function EmailCard({ me }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [m, setM] = useState(null);
+  const [pass, setPass] = useState('');
+  const [name, setName] = useState('');
+  const [testTo, setTestTo] = useState(me.email || '');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.get('/settings/email').then((r) => {
+      setM({ ...r, provider: providerOf(r.host) });
+      setName(/^(.*?)\s*<[^>]+>$/.exec(r.from || '')?.[1]?.replace(/^"|"$/g, '') || '');
+    }).catch((e) => toast(e.message, 'err'));
+  }, [toast]);
+  if (!m) return null;
+
+  const set = (k) => (e) => setM((x) => ({ ...x, [k]: e.target.value }));
+  const pick = (provider) => setM((x) => ({ ...x, provider, ...(PROVIDERS[provider] || {}) }));
+  const save = async () => {
+    setBusy(true);
+    try {
+      const preset = PROVIDERS[m.provider] || {};
+      const from = m.user ? (name.trim() ? `"${name.trim().replace(/"/g, '')}" <${m.user}>` : m.user) : m.from;
+      const r = await api.put('/settings/email', { host: preset.host || m.host, port: Number(preset.port || m.port), secure: preset.secure ?? Number(m.port) === 465, user: m.user, pass, from });
+      setM({ ...r, provider: providerOf(r.host) });
+      setPass('');
+      toast(t('Saved'), 'ok');
+    } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+  const test = async () => {
+    setBusy(true);
+    try { await api.post('/settings/email/test', { to: testTo }); toast(`${t('Test email sent to')} ${testTo}`, 'ok'); } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="card">
+      <h2>{t('Email sending')}</h2>
+      <p className="muted small">{t('The account the invitations are sent from.')} {m.source === 'none' ? <span className="badge warn">{t('Not set up yet')}</span> : <span className="badge ok">{t('Set up')}</span>}</p>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {[['gmail', 'Gmail'], ['outlook', 'Outlook / Hotmail'], ['other', t('Other')]].map(([k, l]) => (
+          <button key={k} type="button" className={m.provider === k ? 'primary sm' : 'sm'} onClick={() => pick(k)}>{l}</button>
+        ))}
+      </div>
+      {m.provider === 'gmail' && (
+        <div className="alert info small" style={{ marginBottom: 12 }}>
+          {t('Gmail needs an app password, not your normal password: turn on 2-Step Verification, then create one at')}{' '}
+          <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" dir="ltr">myaccount.google.com/apppasswords</a>.
+          {' '}{t('Gmail sends up to about 500 emails a day.')}
+        </div>
+      )}
+      <div className="form-grid">
+        <Field label={t('Email address')}><input dir="ltr" value={m.user} onChange={set('user')} placeholder="name@gmail.com" /></Field>
+        <Field label={m.provider === 'gmail' ? t('App password') : t('Password')}>
+          <input type="password" dir="ltr" value={pass} onChange={(e) => setPass(e.target.value)} placeholder={m.has_password ? t('Saved — leave blank to keep it') : 'xxxx xxxx xxxx xxxx'} autoComplete="new-password" />
+        </Field>
+        <Field label={t('Sender name')}><input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Arab Engineers Union')} /></Field>
+        {m.provider === 'other' && (
+          <>
+            <Field label={t('SMTP server')}><input dir="ltr" value={m.host} onChange={set('host')} placeholder="smtp.example.org" /></Field>
+            <Field label={t('Port')}><input dir="ltr" value={m.port} onChange={set('port')} placeholder="465" /></Field>
+          </>
+        )}
+      </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="primary" disabled={busy || !m.user || (!pass && !m.has_password)} onClick={save}>{t('Save')}</button>
+        <div className="spacer" />
+        <input dir="ltr" value={testTo} onChange={(e) => setTestTo(e.target.value)} style={{ width: 230 }} />
+        <button disabled={busy || m.source === 'none'} onClick={test}>{t('Send test email')}</button>
       </div>
     </div>
   );
