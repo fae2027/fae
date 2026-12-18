@@ -6,7 +6,7 @@ import { normalizeRecord, FIELD_KEYS } from '../lib/fields.js';
 import { getSettings } from '../lib/settings.js';
 import { qrPng } from '../lib/qr.js';
 import { writeBadges, writeQrPages } from '../lib/badge.js';
-import { countryAr } from '../lib/countries.js';
+import { countryAr, refreshCustomCountries } from '../lib/countries.js';
 
 const r = Router();
 const staff = requireAuth('admin', 'staff');
@@ -68,6 +68,7 @@ async function emailTaken(email, exceptId) {
 
 async function validated(body, exceptId) {
   const settings = await getSettings();
+  await refreshCustomCountries(query);
   const { record, errors, warnings } = normalizeRecord(body || {}, settings.required_fields);
   if (record.email && !errors.email && (await emailTaken(record.email, exceptId))) errors.email = 'Another attendee already uses this email';
   if (Object.keys(errors).length) throw new HttpError(422, 'Please correct the highlighted fields', { errors, warnings });

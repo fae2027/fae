@@ -147,6 +147,8 @@ td.cell-edit input { width: 100%; min-width: 120px; padding: 5px 7px; }
 .scan-result.ok { background: var(--ok); }
 .scan-result.duplicate { background: #d97706; }
 .scan-result.invalid, .scan-result.not_found { background: var(--err); }
+.scan-result.ok.out { background: var(--navy-2); }
+.scan-result.not_checked_in { background: #d97706; }
 .scan-result .big { font-size: 22px; font-weight: 700; }
 
 /* Stepper */

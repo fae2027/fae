@@ -60,7 +60,7 @@ export function normalizeRecord(input, required = DEFAULT_REQUIRED) {
   if (record.country) {
     const c = normalizeCountry(record.country);
     record.country = c.value;
-    if (!c.recognized) warnings.country = 'Country not recognized; check spelling';
+    if (!c.recognized) warnings.country = 'Country not recognized; check spelling or add it as a new country';
   }
   for (const k of required) if (!record[k]) errors[k] = 'Required';
   if (record.email && !EMAIL_RE.test(record.email)) errors.email = 'Invalid email address';

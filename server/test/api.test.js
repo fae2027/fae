@@ -245,3 +245,73 @@ describe('logo', () => {
     expect(pdf.status).toBe(200);
   });
 });
+
+describe('check-out and attendance report', () => {
+  let ali;
+  beforeAll(async () => {
+    ali = (await request(app).get('/api/attendees?q=ali@example.org').set(as('staff'))).body.rows[0];
+  });
+  it('checks out, refuses a second check-out and allows re-entry', async () => {
+    const qr = qrPayload(ali.code);
+    const out1 = await request(app).post('/api/checkin').set(as('scanner')).send({ qr, direction: 'out', gate: 'Exit 1' });
+    expect(out1.body).toMatchObject({ status: 'ok', direction: 'out' });
+    expect(out1.body.attendee.checked_out_at).toBeTruthy();
+    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr, direction: 'out' })).body.status).toBe('duplicate');
+    const back = await request(app).post('/api/checkin').set(as('scanner')).send({ qr, gate: 'Gate A' });
+    expect(back.body).toMatchObject({ status: 'ok', reentry: true });
+    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr })).body.status).toBe('duplicate');
+  });
+  it('will not check out someone who never checked in', async () => {
+    const f = (await request(app).get('/api/attendees?q=Fixed').set(as('staff'))).body.rows[0];
+    const r = await request(app).post('/api/checkin/manual').set(as('scanner')).send({ attendee_id: f.id, direction: 'out' });
+    expect(r.body.status).toBe('not_checked_in');
+  });
+  it('builds the per-attendee report and Excel file', async () => {
+    const r = await request(app).get('/api/reports/attendance').set(as('staff'));
+    expect(r.status).toBe(200);
+    const a = r.body.rows.find((x) => x.code === ali.code);
+    expect(a.visits).toHaveLength(2);
+    expect(a.visits[0].out_at).toBeTruthy();
+    expect(a.visits[0].out_gate).toBe('Exit 1');
+    expect(a.visits[1].out_at).toBeNull();
+    expect(a.status).toBe('inside');
+    expect(r.body.rows.find((x) => x.full_name.startsWith('Fixed')).status).toBe('absent');
+    expect(r.body.summary.total).toBe(r.body.rows.length);
+    expect((await request(app).get('/api/reports/attendance').set(as('scanner'))).status).toBe(403);
+    const onlyAbsent = await request(app).get('/api/reports/attendance?status=absent').set(as('staff'));
+    expect(onlyAbsent.body.rows.every((x) => x.status === 'absent')).toBe(true);
+
+    const x = await request(app).get('/api/reports/attendance.xlsx?tz=Africa/Cairo').set(as('staff')).buffer(true).parse((res, cb) => {
+      const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(x.status).toBe(200);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(x.body);
+    expect(wb.worksheets).toHaveLength(2);
+    expect(wb.worksheets[1].rowCount).toBeGreaterThanOrEqual(3); // header + Ali's two visits
+  });
+});
+
+describe('countries', () => {
+  it('lets staff add a new country and use it for attendees', async () => {
+    const list = await request(app).get('/api/countries').set(as('scanner'));
+    expect(list.body.countries.find((c) => c.en === 'Egypt').ar).toBe('مصر');
+    expect((await request(app).post('/api/countries').set(as('scanner')).send({ name_en: 'Turkey' })).status).toBe(403);
+    const add = await request(app).post('/api/countries').set(as('staff')).send({ name_en: 'Turkey', name_ar: 'تركيا' });
+    expect(add.status).toBe(201);
+    expect(add.body.country).toMatchObject({ en: 'Turkey', ar: 'تركيا', custom: true });
+    const again = await request(app).post('/api/countries').set(as('staff')).send({ name_ar: 'تركيا' });
+    expect(again.body).toMatchObject({ existed: true, country: { en: 'Turkey' } });
+    expect((await request(app).post('/api/countries').set(as('staff')).send({ name_en: 'egypt' })).body.existed).toBe(true);
+
+    const r = await request(app).post('/api/attendees').set(as('staff')).send({ full_name: 'Mehmet Kaya', email: 'mehmet@example.org', country: 'تركيا' });
+    expect(r.status).toBe(201);
+    expect(r.body.attendee.country).toBe('Turkey');
+    expect(r.body.warnings.country).toBeUndefined();
+    const one = await request(app).get(`/api/attendees/${r.body.attendee.id}`).set(as('staff'));
+    expect(one.body.attendee.country_ar).toBe('تركيا');
+
+    expect((await request(app).delete('/api/countries/Egypt').set(as('admin'))).status).toBe(404);
+    expect((await request(app).delete('/api/countries/Turkey').set(as('admin'))).status).toBe(200);
+  });
+});

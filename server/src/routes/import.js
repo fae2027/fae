@@ -6,6 +6,7 @@ import { parseSpreadsheet } from '../lib/spreadsheet.js';
 import { FIELDS, FIELD_KEYS, suggestMapping, normalizeRecord, nameKey } from '../lib/fields.js';
 import { getSettings } from '../lib/settings.js';
 import { nextCode } from './attendees.js';
+import { refreshCustomCountries } from '../lib/countries.js';
 
 const r = Router();
 const staff = requireAuth('admin', 'staff');
@@ -36,6 +37,7 @@ r.post('/parse', staff, upload.single('file'), async (req, res) => {
  */
 async function validateRecords(records) {
   const settings = await getSettings();
+  await refreshCustomCountries(query);
   const results = records.map((input, index) => ({ index, ...normalizeRecord(input || {}, settings.required_fields) }));
 
   const emails = [...new Set(results.map((r) => r.record.email).filter(Boolean))];

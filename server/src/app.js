@@ -11,6 +11,8 @@ import attendees from './routes/attendees.js';
 import importRoutes from './routes/import.js';
 import checkin from './routes/checkin.js';
 import admin from './routes/admin.js';
+import countries from './routes/countries.js';
+import reports from './routes/reports.js';
 
 export function createApp() {
   const app = express();
@@ -37,6 +39,8 @@ export function createApp() {
   app.use('/api/attendees', attendees);
   app.use('/api/import', importRoutes);
   app.use('/api/checkin', checkin);
+  app.use('/api/countries', countries);
+  app.use('/api/reports', reports);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));
 
   // Serve the built admin dashboard (single-page app).

@@ -24,9 +24,38 @@ export const COUNTRIES = [
   ['Yemen', 'اليمن', ['ye']],
 ];
 
-const lookup = new Map();
+const builtinLookup = new Map();
 for (const [en, ar, aliases] of COUNTRIES) {
-  for (const k of [en, ar, ...aliases]) lookup.set(normKey(k), en);
+  for (const k of [en, ar, ...aliases]) builtinLookup.set(normKey(k), en);
+}
+
+// Countries that staff added from the dashboard (the countries table), kept in memory.
+let custom = [];
+let lookup = builtinLookup;
+
+/** Replaces the in-memory list of added countries with rows of { name_en, name_ar }. */
+export function setCustomCountries(rows) {
+  custom = rows.map((r) => [r.name_en, r.name_ar || r.name_en]);
+  lookup = new Map(builtinLookup);
+  for (const [en, ar] of custom) for (const k of [en, ar]) if (!lookup.has(normKey(k))) lookup.set(normKey(k), en);
+}
+
+/** Reloads the added countries from the database. */
+export async function refreshCustomCountries(query) {
+  const { rows } = await query('SELECT name_en, name_ar FROM countries ORDER BY name_en');
+  setCustomCountries(rows);
+}
+
+/** Every known country as { en, ar, custom }. */
+export function allCountries() {
+  const builtin = COUNTRIES.map(([en, ar]) => ({ en, ar, custom: false }));
+  const known = new Set(builtin.map((c) => c.en));
+  return [...builtin, ...custom.filter(([en]) => !known.has(en)).map(([en, ar]) => ({ en, ar, custom: true }))];
+}
+
+/** Finds a known country (built-in or added) matching an English/Arabic name or alias. */
+export function findCountry(input) {
+  return lookup.get(normKey(input)) || null;
 }
 
 function normKey(s) {
@@ -42,6 +71,6 @@ export function normalizeCountry(input) {
 }
 
 export function countryAr(en) {
-  const row = COUNTRIES.find((c) => c[0] === en);
+  const row = COUNTRIES.find((c) => c[0] === en) || custom.find((c) => c[0] === en);
   return row ? row[1] : en;
 }

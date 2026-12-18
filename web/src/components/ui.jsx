@@ -48,6 +48,7 @@ export function Modal({ title, onClose, children, wide }) {
 
 export function StatusBadge({ a }) {
   const { t } = useI18n();
+  if (a.checked_in_at && a.checked_out_at && new Date(a.checked_out_at) >= new Date(a.last_in_at || a.checked_in_at)) return <span className="badge info">{t('Checked out')}</span>;
   if (a.checked_in_at) return <span className="badge ok">{t('Checked in')}</span>;
   return <span className="badge grey">{t('Not checked in')}</span>;
 }

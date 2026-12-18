@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, blobUrl, download } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import { Field, InviteBadge, Modal, StatusBadge, fmtTime, useToast } from './ui.jsx';
+import CountryPicker from './CountryPicker.jsx';
 
 export const FORM_FIELDS = [
   ['full_name', 'Full name'],
@@ -15,8 +16,17 @@ export const FORM_FIELDS = [
   ['category', 'Category'],
 ];
 
-export const ARAB_COUNTRIES = ['Algeria', 'Bahrain', 'Comoros', 'Djibouti', 'Egypt', 'Iraq', 'Jordan', 'Kuwait', 'Lebanon', 'Libya', 'Mauritania', 'Morocco', 'Oman', 'Palestine', 'Qatar', 'Saudi Arabia', 'Somalia', 'Sudan', 'Syria', 'Tunisia', 'United Arab Emirates', 'Yemen'];
 export const CATEGORIES = ['Delegate', 'Speaker', 'VIP', 'Guest', 'Organizer', 'Media', 'Sponsor'];
+
+function historyLabel(h) {
+  const out = h.direction === 'out';
+  return {
+    ok: out ? 'Checked out' : 'Checked in',
+    duplicate: out ? 'Already checked out' : 'Already checked in',
+    undone: 'Undo check-in',
+    not_checked_in: 'Not checked in yet',
+  }[h.result] || 'Invalid QR code';
+}
 
 export function InvitationPreview({ id, onClose }) {
   const { t } = useI18n();
@@ -66,6 +76,7 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
   }, [id]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const isOut = Boolean(record?.checked_out_at && new Date(record.checked_out_at) >= new Date(record.last_in_at || record.checked_in_at));
 
   const save = async () => {
     setBusy(true);
@@ -110,12 +121,16 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
             {qr && <img src={qr} alt="QR" width={140} height={140} style={{ border: '1px solid var(--border)', borderRadius: 8 }} />}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 200 }}>
               <div className="row"><StatusBadge a={record} /><InviteBadge status={record.invitation_status} /></div>
-              {record.checked_in_at && <div className="small">{t('Checked in')}: {fmtTime(record.checked_in_at, lang)} {record.checked_in_by_name ? `· ${record.checked_in_by_name}` : ''} {record.checkin_gate ? `· ${record.checkin_gate}` : ''}</div>}
+              {record.checked_in_at && <div className="small">{t('First check-in')}: {fmtTime(record.checked_in_at, lang)} {record.checked_in_by_name ? `· ${record.checked_in_by_name}` : ''} {record.checkin_gate ? `· ${record.checkin_gate}` : ''}</div>}
+              {record.checked_out_at && <div className="small">{t('Last check-out')}: {fmtTime(record.checked_out_at, lang)}</div>}
               {record.invitation_error && <div className="small field-error">{record.invitation_error}</div>}
               <div className="row">
-                {!record.checked_in_at
-                  ? <button className="primary sm" disabled={busy} onClick={() => act(() => api.post('/checkin/manual', { attendee_id: id, gate: 'Dashboard' }), t('Checked in'))}>{t('Check in now')}</button>
-                  : <button className="sm danger" disabled={busy} onClick={() => window.confirm(t('Are you sure?')) && act(() => api.post(`/checkin/${id}/undo`))}>{t('Undo check-in')}</button>}
+                {(!record.checked_in_at || isOut)
+                  && <button className="primary sm" disabled={busy} onClick={() => act(() => api.post('/checkin/manual', { attendee_id: id, gate: 'Dashboard' }), t('Checked in'))}>{t('Check in now')}</button>}
+                {record.checked_in_at && !isOut
+                  && <button className="primary sm" disabled={busy} onClick={() => act(() => api.post('/checkin/manual', { attendee_id: id, gate: 'Dashboard', direction: 'out' }), t('Checked out'))}>{t('Check out now')}</button>}
+                {record.checked_in_at
+                  && <button className="sm danger" disabled={busy} onClick={() => window.confirm(t('Are you sure?')) && act(() => api.post(`/checkin/${id}/undo`))}>{t('Undo check-in')}</button>}
                 <button className="sm" onClick={() => download('GET', `/attendees/${id}/qr.pdf`, undefined, `${record.code}.pdf`)}>{t('Download QR')}</button>
                 <button className="sm" onClick={() => download('POST', '/attendees/badges.pdf', { ids: [id] }, `${record.code}-badge.pdf`)}>{t('Badge')}</button>
                 <button className="sm" onClick={() => setPreview(true)}>{t('Preview invitation')}</button>
@@ -128,7 +143,9 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
         <div className="form-grid">
           {FORM_FIELDS.map(([k, label]) => (
             <Field key={k} label={t(label)} error={errors[k]} warning={warnings[k]} required={['full_name', 'email', 'country'].includes(k)}>
-              {k === 'category' ? (
+              {k === 'country' ? (
+                <CountryPicker value={form.country} onChange={(v) => setForm((f) => ({ ...f, country: v }))} className={errors[k] ? 'has-error' : warnings[k] ? 'has-warn' : ''} />
+              ) : k === 'category' ? (
                 <select value={form[k] || ''} onChange={set(k)}>
                   {[...new Set([...CATEGORIES, form[k]].filter(Boolean))].map((c) => <option key={c}>{c}</option>)}
                 </select>
@@ -137,14 +154,12 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
                   value={form[k] || ''}
                   onChange={set(k)}
                   className={errors[k] ? 'has-error' : warnings[k] ? 'has-warn' : ''}
-                  list={k === 'country' ? 'countries' : undefined}
                   dir={['email', 'phone'].includes(k) ? 'ltr' : k === 'full_name_ar' ? 'rtl' : undefined}
                 />
               )}
             </Field>
           ))}
         </div>
-        <datalist id="countries">{ARAB_COUNTRIES.map((c) => <option key={c} value={c} />)}</datalist>
         <div style={{ marginTop: 12 }}><Field label={t('Notes')}><textarea value={form.notes || ''} onChange={set('notes')} /></Field></div>
         <div className="row" style={{ marginTop: 16 }}>
           <button className="primary" disabled={busy} onClick={save}>{t('Save')}</button>
@@ -155,10 +170,10 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
 
         {history.length > 0 && (
           <div style={{ marginTop: 24 }}>
-            <h3>{t('Check-in history')}</h3>
+            <h3>{t('Check-ins and check-outs')}</h3>
             <div className="table-wrap"><table><tbody>
               {history.map((h) => (
-                <tr key={h.id}><td>{fmtTime(h.scanned_at, lang)}</td><td><span className={`badge ${{ ok: 'ok', duplicate: 'warn', undone: 'grey' }[h.result] || 'err'}`}>{h.result}</span></td><td className="small muted">{h.user_name} {h.gate ? `· ${h.gate}` : ''} · {h.method}</td></tr>
+                <tr key={h.id}><td>{fmtTime(h.scanned_at, lang)}</td><td><span className={`badge ${{ ok: h.direction === 'out' ? 'info' : 'ok', duplicate: 'warn', undone: 'grey', not_checked_in: 'warn' }[h.result] || 'err'}`}>{t(historyLabel(h))}</span></td><td className="small muted">{h.user_name} {h.gate ? `· ${h.gate}` : ''} · {h.method}</td></tr>
               ))}
             </tbody></table></div>
           </div>

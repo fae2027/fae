@@ -5,8 +5,15 @@ import { fmtTime } from '../components/ui.jsx';
 
 export function ScanRow({ r }) {
   const { t, lang } = useI18n();
-  const cls = { ok: 'ok', duplicate: 'warn', invalid: 'err', undone: 'grey' }[r.result];
-  const label = { ok: 'Checked in', duplicate: 'Already checked in', invalid: 'Invalid QR code', undone: 'Undo check-in' }[r.result];
+  const out = r.direction === 'out';
+  const cls = { ok: out ? 'info' : 'ok', duplicate: 'warn', invalid: 'err', undone: 'grey', not_checked_in: 'warn' }[r.result];
+  const label = {
+    ok: out ? 'Checked out' : 'Checked in',
+    duplicate: out ? 'Already checked out' : 'Already checked in',
+    invalid: 'Invalid QR code',
+    undone: 'Undo check-in',
+    not_checked_in: 'Not checked in yet',
+  }[r.result];
   return (
     <tr>
       <td>{new Date(r.scanned_at).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
