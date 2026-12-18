@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import QrScanner from 'qr-scanner';
 import { api, qs } from '../api.js';
 import { useI18n } from '../i18n.jsx';
-import { StatusBadge, useToast } from '../components/ui.jsx';
+import { useToast } from '../components/ui.jsx';
 import { ScanRow } from './Dashboard.jsx';
 
 // Browser-based scanner: a backup for the mobile app that works on any phone or laptop with a camera.
@@ -16,13 +16,11 @@ export default function CheckIn() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
   const [gate, setGate] = useState(() => localStorage.getItem('fae_gate') || '');
-  const [mode, setMode] = useState(() => (localStorage.getItem('fae_mode') === 'out' ? 'out' : 'in'));
   const [q, setQ] = useState('');
   const [matches, setMatches] = useState([]);
   const [recent, setRecent] = useState([]);
 
   useEffect(() => localStorage.setItem('fae_gate', gate), [gate]);
-  useEffect(() => { localStorage.setItem('fae_mode', mode); lastRef.current = { text: '', at: 0 }; setResult(null); }, [mode]);
   const loadRecent = useCallback(() => api.get('/checkin/recent?limit=10&mine=1').then((r) => setRecent(r.rows)).catch(() => {}), []);
   useEffect(() => { loadRecent(); }, [loadRecent]);
 
@@ -43,14 +41,14 @@ export default function CheckIn() {
     if (text === lastRef.current.text && now - lastRef.current.at < 10000) return; // ignore the same pass held in front of the camera
     lastRef.current = { text, at: now };
     try {
-      const r = await api.post('/checkin', { qr: text, gate: gate || null, device_id: 'web', direction: mode });
+      const r = await api.post('/checkin', { qr: text, gate: gate || null, device_id: 'web' });
       setResult(r);
       beep(r.status === 'ok');
       loadRecent();
     } catch (e) {
       toast(e.message, 'err');
     }
-  }, [gate, mode, loadRecent, toast]);
+  }, [gate, loadRecent, toast]);
 
   const start = async () => {
     try {
@@ -84,7 +82,7 @@ export default function CheckIn() {
 
   const manual = async (a) => {
     try {
-      const r = await api.post('/checkin/manual', { attendee_id: a.id, gate: gate || null, device_id: 'web', direction: mode });
+      const r = await api.post('/checkin/manual', { attendee_id: a.id, gate: gate || null, device_id: 'web' });
       setMatches((ms) => ms.map((m) => (m.id === a.id && r.attendee ? { ...m, ...r.attendee } : m)));
       setResult(r);
       beep(r.status === 'ok');
@@ -102,15 +100,10 @@ export default function CheckIn() {
     not_found: t('Invalid QR code'),
     not_checked_in: t('Not checked in yet'),
   };
-  const inside = (a) => a.checked_in_at && !(a.checked_out_at && new Date(a.checked_out_at) >= new Date(a.last_in_at || a.checked_in_at));
 
   return (
     <div>
-      <div className="page-head"><h1>{mode === 'out' ? t('Check-out') : t('Check-in')}</h1>
-        <div className="row" role="group" aria-label={t('Mode')}>
-          <button className={mode === 'in' ? 'primary' : ''} onClick={() => setMode('in')}>{t('Check-in')}</button>
-          <button className={mode === 'out' ? 'primary' : ''} onClick={() => setMode('out')}>{t('Check-out')}</button>
-        </div>
+      <div className="page-head"><h1>{t('Check-in')}</h1>
         <div className="spacer" />
         <input placeholder={t('Gate / desk name')} value={gate} onChange={(e) => setGate(e.target.value)} style={{ width: 200 }} />
       </div>
@@ -134,7 +127,7 @@ export default function CheckIn() {
             </div>
           )}
           <div className="card">
-            <h2>{mode === 'out' ? t('Manual check-out') : t('Manual check-in')}</h2>
+            <h2>{t('Manual check-in')}</h2>
             <input style={{ width: '100%' }} placeholder={t('Search name, email, code, phone…')} value={q} onChange={(e) => setQ(e.target.value)} />
             {matches.length > 0 && (
               <div className="table-wrap" style={{ marginTop: 8 }}><table><tbody>
@@ -142,9 +135,7 @@ export default function CheckIn() {
                   <tr key={a.id}>
                     <td>{name(a)}<div className="muted small">{a.country} · {a.organization} · <span className="mono">{a.code}</span></div></td>
                     <td style={{ textAlign: 'end' }}>
-                      {mode === 'out'
-                        ? (inside(a) ? <button className="primary sm" onClick={() => manual(a)}>{t('Check out now')}</button> : <StatusBadge a={a} />)
-                        : (inside(a) ? <span className="badge ok">{t('Checked in')}</span> : <button className="primary sm" onClick={() => manual(a)}>{t('Check in now')}</button>)}
+                      {a.checked_in_at ? <span className="badge ok">{t('Checked in')}</span> : <button className="primary sm" onClick={() => manual(a)}>{t('Check in now')}</button>}
                     </td>
                   </tr>
                 ))}

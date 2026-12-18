@@ -77,7 +77,6 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
   }, [id]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const isOut = Boolean(record?.checked_out_at && new Date(record.checked_out_at) >= new Date(record.last_in_at || record.checked_in_at));
 
   const save = async () => {
     setBusy(true);
@@ -122,14 +121,11 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
             {qr && <img src={qr} alt="QR" width={140} height={140} style={{ border: '1px solid var(--border)', borderRadius: 8 }} />}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 200 }}>
               <div className="row"><StatusBadge a={record} /><InviteBadge status={record.invitation_status} /></div>
-              {record.checked_in_at && <div className="small">{t('First check-in')}: {fmtTime(record.checked_in_at, lang)} {record.checked_in_by_name ? `· ${record.checked_in_by_name}` : ''} {record.checkin_gate ? `· ${record.checkin_gate}` : ''}</div>}
-              {record.checked_out_at && <div className="small">{t('Last check-out')}: {fmtTime(record.checked_out_at, lang)}</div>}
+              {record.checked_in_at && <div className="small">{t('Checked in')}: {fmtTime(record.checked_in_at, lang)} {record.checked_in_by_name ? `· ${record.checked_in_by_name}` : ''} {record.checkin_gate ? `· ${record.checkin_gate}` : ''}</div>}
               {record.invitation_error && <div className="small field-error">{record.invitation_error}</div>}
               <div className="row">
-                {(!record.checked_in_at || isOut)
+                {!record.checked_in_at
                   && <button className="primary sm" disabled={busy} onClick={() => act(() => api.post('/checkin/manual', { attendee_id: id, gate: 'Dashboard' }), t('Checked in'))}>{t('Check in now')}</button>}
-                {record.checked_in_at && !isOut
-                  && <button className="primary sm" disabled={busy} onClick={() => act(() => api.post('/checkin/manual', { attendee_id: id, gate: 'Dashboard', direction: 'out' }), t('Checked out'))}>{t('Check out now')}</button>}
                 {record.checked_in_at
                   && <button className="sm danger" disabled={busy} onClick={() => window.confirm(t('Are you sure?')) && act(() => api.post(`/checkin/${id}/undo`))}>{t('Undo check-in')}</button>}
                 <button className="sm" onClick={() => download('GET', `/attendees/${id}/qr.pdf`, undefined, `${record.code}.pdf`)}>{t('Download QR')}</button>
@@ -171,7 +167,7 @@ export default function AttendeeDrawer({ id, onClose, onChanged, user }) {
 
         {history.length > 0 && (
           <div style={{ marginTop: 24 }}>
-            <h3>{t('Check-ins and check-outs')}</h3>
+            <h3>{t('Check-in history')}</h3>
             <div className="table-wrap"><table><tbody>
               {history.map((h) => (
                 <tr key={h.id}><td>{fmtTime(h.scanned_at, lang)}</td><td><span className={`badge ${{ ok: h.direction === 'out' ? 'info' : 'ok', duplicate: 'warn', undone: 'grey', not_checked_in: 'warn' }[h.result] || 'err'}`}>{t(historyLabel(h))}</span></td><td className="small muted">{h.user_name} {h.gate ? `· ${h.gate}` : ''} · {h.method}</td></tr>

@@ -274,7 +274,7 @@ describe('check-out and attendance report', () => {
     expect(a.visits[0].out_at).toBeTruthy();
     expect(a.visits[0].out_gate).toBe('Exit 1');
     expect(a.visits[1].out_at).toBeNull();
-    expect(a.status).toBe('inside');
+    expect(a.status).toBe('present');
     expect(r.body.rows.find((x) => x.full_name.startsWith('Fixed')).status).toBe('absent');
     expect(r.body.summary.total).toBe(r.body.rows.length);
     expect((await request(app).get('/api/reports/attendance').set(as('scanner'))).status).toBe(403);
@@ -287,8 +287,8 @@ describe('check-out and attendance report', () => {
     expect(x.status).toBe(200);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(x.body);
-    expect(wb.worksheets).toHaveLength(2);
-    expect(wb.worksheets[1].rowCount).toBeGreaterThanOrEqual(3); // header + Ali's two visits
+    expect(wb.worksheets).toHaveLength(1);
+    expect(wb.worksheets[0].rowCount).toBe(r.body.rows.length + 1);
   });
 });
 
