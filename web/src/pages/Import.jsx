@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import { useToast } from '../components/ui.jsx';
@@ -250,7 +251,7 @@ export default function ImportPage() {
         <div className="card">
           <div className="alert ok"><b>✓ {t('Done')}</b></div>
           <p>{t('Add')}: <b>{result.inserted}</b> · {t('Update existing')}: <b>{result.updated}</b> · {t('Skip')}: <b>{result.skipped}</b></p>
-          <div className="row"><a className="btn" href="/attendees">{t('Attendees')}</a><button onClick={reset}>{t('Import another file')}</button></div>
+          <div className="row"><Link className="btn" to="/attendees">{t('Attendees')}</Link><button onClick={reset}>{t('Import another file')}</button></div>
         </div>
       )}
     </div>

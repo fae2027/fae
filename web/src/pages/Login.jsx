@@ -30,7 +30,7 @@ export default function Login({ onLogin }) {
     <div className="login-page">
       <form className="login-card" onSubmit={submit}>
         <div className="row">
-          <img src={branding?.logo || '/favicon.png'} className="logo" alt="" style={branding?.logo ? { width: 'auto', maxWidth: 200, height: 72, objectFit: 'contain' } : undefined} />
+          <img src={branding?.logo || `${import.meta.env.BASE_URL}favicon.png`} className="logo" alt="" style={branding?.logo ? { width: 'auto', maxWidth: 200, height: 72, objectFit: 'contain' } : undefined} />
           <div className="spacer" />
           <button type="button" className="sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'العربية'}</button>
         </div>

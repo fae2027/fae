@@ -1,3 +1,6 @@
+// When the dashboard is hosted separately (GitHub Pages), VITE_API_URL points at the API server.
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 const TOKEN_KEY = 'aeu_token';
 const USER_KEY = 'aeu_user';
 
@@ -20,7 +23,7 @@ async function request(method, path, body, { raw = false } = {}) {
   else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
   let res;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: payload });
+    res = await fetch(`${API_BASE}/api${path}`, { method, headers, body: payload });
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection.');
   }

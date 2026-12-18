@@ -149,3 +149,14 @@ node server/scripts/make-sample.js sample.xlsx  # sample file with deliberate er
 
 ### QR format
 `AEU1.<code>.<signature>`, where the signature is the first 22 characters of base64url(HMAC-SHA256(QR_SECRET, "AEU1.<code>")). The QR holds no personal data.
+
+## Dashboard on GitHub Pages
+
+The dashboard can also be served from GitHub Pages (`https://<owner>.github.io/<repo>/`).
+`.github/workflows/pages.yml` builds `web/` with:
+
+- `VITE_API_URL`: the API server address (repository variable `API_URL`, default `https://fae.onrender.com`)
+- `VITE_BASE`: `/<repo>/`
+- `VITE_HASH_ROUTER=true`: Pages cannot serve deep links, so pages use `#/` URLs
+
+The API server must allow the Pages origin: set `CORS_ORIGINS=https://<owner>.github.io` on the server.
