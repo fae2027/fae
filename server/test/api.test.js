@@ -26,6 +26,12 @@ const as = (role) => ({ Authorization: `Bearer ${tokens[role]}` });
 beforeAll(async () => {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await migrate();
+  // First run: the dashboard can create the first admin while no user exists.
+  expect((await request(app).get('/api/auth/setup')).body.needsSetup).toBe(true);
+  expect((await request(app).post('/api/auth/setup').send({ email: 'first@test.org', password: 'short' })).status).toBe(400);
+  const first = await request(app).post('/api/auth/setup').send({ email: 'First@Test.org', name: 'First', password: 'Password123' });
+  expect(first.status).toBe(201);
+  expect(first.body.user).toMatchObject({ email: 'first@test.org', role: 'admin' });
   for (const role of ['admin', 'staff', 'scanner']) {
     await pool.query('INSERT INTO users (email, name, password_hash, role) VALUES ($1,$2,$3,$4)', [`${role}@test.org`, `${role} user`, await bcrypt.hash('Password123', 4), role]);
     tokens[role] = await login(`${role}@test.org`, 'Password123');
@@ -45,6 +51,10 @@ afterAll(async () => {
 });
 
 describe('auth', () => {
+  it('closes first-run setup once a user exists', async () => {
+    expect((await request(app).get('/api/auth/setup')).body.needsSetup).toBe(false);
+    expect((await request(app).post('/api/auth/setup').send({ email: 'evil@test.org', password: 'Password123' })).status).toBe(409);
+  });
   it('rejects wrong passwords and missing tokens', async () => {
     expect((await request(app).post('/api/auth/login').send({ email: 'admin@test.org', password: 'nope' })).status).toBe(401);
     expect((await request(app).get('/api/attendees')).status).toBe(401);

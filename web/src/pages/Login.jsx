@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, session } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import { useBranding } from '../branding.js';
@@ -10,13 +10,22 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const branding = useBranding();
+  const [setup, setSetup] = useState(false);
+  const [name, setName] = useState('');
+
+  // A fresh install has no users: offer to create the first admin instead of signing in.
+  useEffect(() => {
+    api.get('/auth/setup').then((r) => setSetup(!!r.needsSetup)).catch(() => {});
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const r = await api.post('/auth/login', { email, password });
+      const r = setup
+        ? await api.post('/auth/setup', { email, name, password })
+        : await api.post('/auth/login', { email, password });
       session.set(r.token, r.user);
       onLogin(r.user);
     } catch (err) {
@@ -38,10 +47,12 @@ export default function Login({ onLogin }) {
           <h1>{lang === 'ar' ? 'اتحاد المهندسين العرب' : 'Arab Engineers Union'}</h1>
           <div className="muted">{t('Conference registration & check-in')}</div>
         </div>
+        {setup && <div className="alert ok">{t('First run: create the administrator account.')}</div>}
         {error && <div className="alert err">{error}</div>}
+        {setup && <label className="field"><span>{t('Name')}</span><input value={name} onChange={(e) => setName(e.target.value)} /></label>}
         <label className="field"><span>{t('Email')}</span><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" /></label>
-        <label className="field"><span>{t('Password')}</span><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" /></label>
-        <button className="primary" disabled={busy} style={{ justifyContent: 'center' }}>{busy ? t('Loading…') : t('Sign in')}</button>
+        <label className="field"><span>{t('Password')}</span><input type="password" autoComplete={setup ? 'new-password' : 'current-password'} minLength={setup ? 10 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" /></label>
+        <button className="primary" disabled={busy} style={{ justifyContent: 'center' }}>{busy ? t('Loading…') : setup ? t('Create admin account') : t('Sign in')}</button>
       </form>
     </div>
   );

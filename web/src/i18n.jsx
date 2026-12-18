@@ -11,6 +11,8 @@ const ar = {
   'Activity log': 'سجل النشاط',
   'Sign out': 'تسجيل الخروج',
   'Sign in': 'تسجيل الدخول',
+  'First run: create the administrator account.': 'أول تشغيل: اعمل حساب المدير.',
+  'Create admin account': 'إنشاء حساب المدير',
   'Email': 'البريد الإلكتروني',
   'Password': 'كلمة المرور',
   'Conference registration & check-in': 'نظام التسجيل وتسجيل الحضور للمؤتمر',

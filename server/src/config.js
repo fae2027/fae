@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import service from './service.mjs';
 
 function required(name, fallback) {
   const v = process.env[name] ?? fallback;
@@ -8,15 +9,30 @@ function required(name, fallback) {
 
 const isProd = process.env.NODE_ENV === 'production';
 
+// On Prisma Compute and under `prisma dev` the Composer runtime provides the
+// port, the database and the declared inputs through the service declaration.
+// Everywhere else (local dev, tests) the app reads them from the environment
+// as before.
+let composer = null;
+try {
+  const loaded = service.load();
+  const input = service.input();
+  const port = Number(service.port());
+  if (loaded?.db?.url && port) composer = { dbUrl: loaded.db.url, input, port };
+} catch {
+  composer = null;
+}
+
 export const config = {
   isProd,
-  port: Number(process.env.PORT || 8080),
-  databaseUrl: required('DATABASE_URL', isProd ? undefined : 'postgres://aeu:aeu@localhost:5432/aeu'),
+  port: composer ? composer.port : Number(process.env.PORT || 8080),
+  databaseUrl: composer ? composer.dbUrl : required('DATABASE_URL', isProd ? undefined : 'postgres://aeu:aeu@localhost:5432/aeu'),
   databaseSsl: process.env.DATABASE_SSL === 'true',
-  jwtSecret: required('JWT_SECRET', isProd ? undefined : 'dev-jwt-secret-change-me'),
-  qrSecret: required('QR_SECRET', isProd ? undefined : 'dev-qr-secret-change-me'),
+  jwtSecret: composer ? composer.input.jwtSecret.expose() : required('JWT_SECRET', isProd ? undefined : 'dev-jwt-secret-change-me'),
+  qrSecret: composer ? composer.input.qrSecret.expose() : required('QR_SECRET', isProd ? undefined : 'dev-qr-secret-change-me'),
   publicUrl: process.env.PUBLIC_URL || 'http://localhost:8080',
-  corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+  // The dashboard on GitHub Pages calls the API from this origin.
+  corsOrigins: (process.env.CORS_ORIGINS || 'https://noha2026.github.io').split(',').map((s) => s.trim()).filter(Boolean),
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT || 587),
