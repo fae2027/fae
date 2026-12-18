@@ -1,0 +1,39 @@
+# One-click deployment on Render (render.com): New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: fae
+    runtime: docker
+    plan: free             # sleeps after 15 min idle; the open dashboard keeps it awake on event day
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fae-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: QR_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+databases:
+  - name: fae-db
+    plan: free             # Render deletes free databases 30 days after creation: create it close to the event or upgrade
+    databaseName: aeu
+    user: aeu

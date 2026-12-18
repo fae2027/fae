@@ -1,0 +1,230 @@
+import { beforeAll, afterAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import QRCode from 'qrcode';
+import bcrypt from 'bcryptjs';
+import ExcelJS from 'exceljs';
+import { SMTPServer } from 'smtp-server';
+import { simpleParser } from 'mailparser';
+import { pool } from '../src/db.js';
+import { migrate } from '../src/migrate.js';
+import { createApp } from '../src/app.js';
+import { qrPayload } from '../src/lib/qr.js';
+import { closeMailer } from '../src/lib/mailer.js';
+
+const app = createApp();
+const tokens = {};
+const mails = [];
+let smtp;
+
+async function login(email, password) {
+  const r = await request(app).post('/api/auth/login').send({ email, password });
+  expect(r.status).toBe(200);
+  return r.body.token;
+}
+const as = (role) => ({ Authorization: `Bearer ${tokens[role]}` });
+
+beforeAll(async () => {
+  await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await migrate();
+  for (const role of ['admin', 'staff', 'scanner']) {
+    await pool.query('INSERT INTO users (email, name, password_hash, role) VALUES ($1,$2,$3,$4)', [`${role}@test.org`, `${role} user`, await bcrypt.hash('Password123', 4), role]);
+    tokens[role] = await login(`${role}@test.org`, 'Password123');
+  }
+  smtp = new SMTPServer({
+    authOptional: true,
+    disabledCommands: ['STARTTLS'],
+    onData(stream, _session, cb) { simpleParser(stream).then((m) => { mails.push(m); cb(); }).catch(cb); },
+  });
+  await new Promise((ok) => smtp.listen(2526, '127.0.0.1', ok));
+});
+
+afterAll(async () => {
+  closeMailer();
+  await new Promise((ok) => smtp.close(ok));
+  await pool.end();
+});
+
+describe('auth', () => {
+  it('rejects wrong passwords and missing tokens', async () => {
+    expect((await request(app).post('/api/auth/login').send({ email: 'admin@test.org', password: 'nope' })).status).toBe(401);
+    expect((await request(app).get('/api/attendees')).status).toBe(401);
+    expect((await request(app).get('/api/attendees').set({ Authorization: 'Bearer forged' })).status).toBe(401);
+  });
+  it('limits scanner accounts to check-in', async () => {
+    const r = await request(app).post('/api/attendees').set(as('scanner')).send({ full_name: 'X Y', email: 'x@y.org', country: 'Egypt' });
+    expect(r.status).toBe(403);
+    expect((await request(app).get('/api/users').set(as('staff'))).status).toBe(403);
+  });
+});
+
+describe('attendees', () => {
+  let id;
+  it('creates an attendee with normalized fields', async () => {
+    const r = await request(app).post('/api/attendees').set(as('staff'))
+      .send({ full_name: '  Huda   Saleh ', email: 'HUDA@Example.org', country: 'الإمارات', phone: '٠٠٩٧١ ٥٠ ١٢٣ ٤٥٦٧' });
+    expect(r.status).toBe(201);
+    expect(r.body.attendee).toMatchObject({ full_name: 'Huda Saleh', email: 'huda@example.org', country: 'United Arab Emirates', phone: '+971501234567', category: 'Delegate' });
+    expect(r.body.attendee.code).toMatch(/^AEU-\d+$/);
+    id = r.body.attendee.id;
+  });
+  it('rejects duplicates and invalid data with field errors', async () => {
+    const r = await request(app).post('/api/attendees').set(as('staff')).send({ full_name: 'Other', email: 'huda@example.org', country: 'Egypt' });
+    expect(r.status).toBe(422);
+    expect(r.body.details.errors.email).toMatch(/already/);
+    const r2 = await request(app).post('/api/attendees').set(as('staff')).send({ email: 'bad@', country: '' });
+    expect(r2.body.details.errors).toMatchObject({ full_name: 'Required', email: 'Invalid email address', country: 'Required' });
+  });
+  it('updates, searches and filters', async () => {
+    const r = await request(app).put(`/api/attendees/${id}`).set(as('staff')).send({ full_name: 'Huda Saleh', full_name_ar: 'هدى صالح', email: 'huda@example.org', country: 'UAE', category: 'Speaker' });
+    expect(r.status).toBe(200);
+    const s = await request(app).get('/api/attendees?q=هدى').set(as('staff'));
+    expect(s.body.total).toBe(1);
+    const f = await request(app).get('/api/attendees?country=United Arab Emirates&category=Speaker').set(as('staff'));
+    expect(f.body.rows[0].id).toBe(id);
+  });
+  it('serves QR PNG, badge PDF and Excel export', async () => {
+    const qr = await request(app).get(`/api/attendees/${id}/qr.png`).set(as('staff'));
+    expect(qr.headers['content-type']).toBe('image/png');
+    const pdf = await request(app).post('/api/attendees/badges.pdf').set(as('staff')).send({ ids: [id] }).buffer(true).parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+    expect(pdf.body.subarray(0, 4).toString()).toBe('%PDF');
+    const x = await request(app).get('/api/attendees/export.xlsx').set(as('staff')).buffer(true).parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(x.body);
+    expect(wb.worksheets[0].getRow(2).getCell(2).value).toBe('Huda Saleh');
+  });
+});
+
+describe('import', () => {
+  let parsed;
+  it('parses xlsx with Arabic headers and suggests a mapping', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('S');
+    ws.addRow(['الاسم', 'البريد الإلكتروني', 'الدولة', 'الجهة', 'Extra']);
+    ws.addRow(['Ali Hamdan', 'ali@example.org', 'Jordan', 'JEA', '1']);
+    ws.addRow(['Sara Nasser', 'sara@example.org', 'KSA', 'SCE', '2']);
+    ws.addRow(['Sara Copy', 'SARA@example.org', 'Egypt', '', '3']);
+    ws.addRow(['', 'noname@example.org', 'Egypt', '', '4']);
+    ws.addRow(['Huda Updated', 'huda@example.org', 'UAE', 'New Org', '5']);
+    ws.addRow(['Ali Hamdan', 'ali2@example.org', 'Jordan', '', '6']);
+    const buf = await wb.xlsx.writeBuffer();
+    const r = await request(app).post('/api/import/parse').set(as('staff')).attach('file', Buffer.from(buf), 'list.xlsx');
+    expect(r.status).toBe(200);
+    expect(r.body.mapping).toMatchObject({ full_name: 'الاسم', email: 'البريد الإلكتروني', country: 'الدولة', organization: 'الجهة' });
+    expect(r.body.rows).toHaveLength(6);
+    parsed = r.body;
+  });
+  it('flags errors, in-file duplicates, existing records and similar names', async () => {
+    const records = parsed.rows.map((row) => Object.fromEntries(Object.entries(parsed.mapping).map(([k, h]) => [k, row[h]])));
+    const r = await request(app).post('/api/import/validate').set(as('staff')).send({ records });
+    const res = r.body.results;
+    expect(Object.keys(res[0].errors)).toHaveLength(0);
+    expect(res[2].errors.email).toMatch(/Duplicate email in file/);
+    expect(res[3].errors.full_name).toBe('Required');
+    expect(res[4].duplicate.type).toBe('existing_email');
+    expect(res[5].warnings.full_name).toMatch(/Same name and country/);
+    expect(r.body.summary).toMatchObject({ total: 6, withErrors: 2, existing: 1 });
+  });
+  it('refuses to import rows that still have errors', async () => {
+    const records = parsed.rows.map((row) => Object.fromEntries(Object.entries(parsed.mapping).map(([k, h]) => [k, row[h]])));
+    const r = await request(app).post('/api/import/commit').set(as('staff')).send({ items: records.map((record) => ({ record, action: 'insert' })) });
+    expect(r.status).toBe(422);
+  });
+  it('imports corrected rows, updates existing and skips the rest', async () => {
+    const records = parsed.rows.map((row) => Object.fromEntries(Object.entries(parsed.mapping).map(([k, h]) => [k, row[h]])));
+    records[3].full_name = 'Fixed Name';
+    const actions = ['insert', 'insert', 'skip', 'insert', 'update', 'skip'];
+    const r = await request(app).post('/api/import/commit').set(as('staff')).send({ filename: 'list.xlsx', items: records.map((record, i) => ({ record, action: actions[i] })) });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ inserted: 3, updated: 1, skipped: 2 });
+    const h = await request(app).get('/api/attendees?q=huda').set(as('staff'));
+    expect(h.body.rows[0]).toMatchObject({ full_name: 'Huda Updated', organization: 'New Org' });
+  });
+});
+
+describe('check-in', () => {
+  let ali;
+  beforeAll(async () => {
+    ali = (await request(app).get('/api/attendees?q=ali@example.org').set(as('staff'))).body.rows[0];
+  });
+  it('checks in a valid QR once and flags the second scan as duplicate', async () => {
+    const qr = qrPayload(ali.code);
+    const r1 = await request(app).post('/api/checkin').set(as('scanner')).send({ qr, gate: 'Gate A', device_id: 't1' });
+    expect(r1.body.status).toBe('ok');
+    expect(r1.body.attendee.full_name).toBe('Ali Hamdan');
+    expect(r1.body.attendee.email).toBeUndefined();
+    const r2 = await request(app).post('/api/checkin').set(as('scanner')).send({ qr, gate: 'Gate B' });
+    expect(r2.body.status).toBe('duplicate');
+    expect(r2.body.previous.gate).toBe('Gate A');
+  });
+  it('rejects forged and malformed codes', async () => {
+    const forged = `AEU1.${ali.code}.AAAAAAAAAAAAAAAAAAAAAA`;
+    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: forged })).body.status).toBe('invalid');
+    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: 'https://example.org' })).body.status).toBe('invalid');
+    expect((await request(app).post('/api/checkin').set(as('scanner')).send({ qr: qrPayload('AEU-999999') })).body.status).toBe('not_found');
+  });
+  it('handles parallel scans of the same code from two devices', async () => {
+    const sara = (await request(app).get('/api/attendees?q=sara@example.org').set(as('staff'))).body.rows[0];
+    const qr = qrPayload(sara.code);
+    const results = await Promise.all([1, 2, 3, 4].map((d) => request(app).post('/api/checkin').set(as('scanner')).send({ qr, device_id: `d${d}` })));
+    expect(results.map((r) => r.body.status).filter((s) => s === 'ok')).toHaveLength(1);
+  });
+  it('accepts offline scans with their original time', async () => {
+    const huda = (await request(app).get('/api/attendees?q=huda').set(as('staff'))).body.rows[0];
+    const at = new Date(Date.now() - 3600_000).toISOString();
+    const r = await request(app).post('/api/checkin').set(as('scanner')).send({ qr: qrPayload(huda.code), scanned_at: at });
+    expect(r.body.status).toBe('ok');
+    expect(new Date(r.body.attendee.checked_in_at).toISOString()).toBe(at);
+  });
+  it('supports manual check-in and undo', async () => {
+    const f = (await request(app).get('/api/attendees?q=Fixed').set(as('staff'))).body.rows[0];
+    expect((await request(app).post('/api/checkin/manual').set(as('scanner')).send({ attendee_id: f.id })).body.status).toBe('ok');
+    expect((await request(app).post(`/api/checkin/${f.id}/undo`).set(as('scanner'))).status).toBe(403);
+    expect((await request(app).post(`/api/checkin/${f.id}/undo`).set(as('staff'))).status).toBe(200);
+  });
+  it('reports stats and serves the offline roster', async () => {
+    const s = await request(app).get('/api/stats').set(as('scanner'));
+    expect(s.body).toMatchObject({ total: 4, checked_in: 3 });
+    expect(s.body.duplicates).toBeGreaterThanOrEqual(4);
+    const roster = await request(app).get('/api/checkin/roster').set(as('scanner'));
+    expect(roster.body.rows).toHaveLength(4);
+    expect(roster.body.rows[0].email).toBeUndefined();
+  });
+});
+
+describe('invitations', () => {
+  it('sends bilingual emails with an embedded QR code', async () => {
+    const r = await request(app).post('/api/invitations/send').set(as('staff')).send({ onlyUnsent: true });
+    expect(r.status).toBe(202);
+    for (let i = 0; i < 50; i++) {
+      const st = await request(app).get('/api/invitations/status').set(as('staff'));
+      if (st.body.job.done) break;
+      await new Promise((ok) => setTimeout(ok, 100));
+    }
+    expect(mails).toHaveLength(4);
+    const m = mails.find((x) => x.to.text === 'ali@example.org');
+    expect(m.subject).toMatch(/invitation/i);
+    expect(m.html).toContain('data:image/png;base64'); // mailparser inlines the cid: image
+    expect(m.html).toContain('يسعدنا');
+    expect(m.attachments[0].contentType).toBe('image/png');
+    const stats = (await request(app).get('/api/stats').set(as('staff'))).body;
+    expect(stats.invited).toBe(4);
+    // Sending again to "not yet invited" finds nobody.
+    expect((await request(app).post('/api/invitations/send').set(as('staff')).send({ onlyUnsent: true })).status).toBe(400);
+  });
+});
+
+describe('logo', () => {
+  it('lets admins upload a PNG and exposes it publicly', async () => {
+    const png = await QRCode.toDataURL('logo');
+    const corrupt = `data:image/png;base64,${Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from('garbage')]).toString('base64')}`;
+    expect((await request(app).put('/api/settings/logo').set(as('admin')).send({ logo: corrupt })).status).toBe(400);
+    expect((await request(app).put('/api/settings/logo').set(as('staff')).send({ logo: png })).status).toBe(403);
+    expect((await request(app).put('/api/settings/logo').set(as('admin')).send({ logo: 'data:image/png;base64,AAAA' })).status).toBe(400);
+    expect((await request(app).put('/api/settings/logo').set(as('admin')).send({ logo: png })).status).toBe(200);
+    const b = await request(app).get('/api/branding');
+    expect(b.body.logo).toBe(png);
+    const a = (await request(app).get('/api/attendees?limit=1').set(as('staff'))).body.rows[0];
+    const pdf = await request(app).post('/api/attendees/badges.pdf').set(as('staff')).send({ ids: [a.id] });
+    expect(pdf.status).toBe(200);
+  });
+});

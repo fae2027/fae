@@ -1,0 +1,25 @@
+# Local or single-server deployment: PostgreSQL + the app.
+# 1. Copy .env.example to .env and fill in the secrets.
+# 2. docker compose up -d --build
+# 3. docker compose exec app npm run create-admin -- you@example.org "Your Name" "a-strong-password" admin
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aeu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: aeu
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [db]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://aeu:${POSTGRES_PASSWORD}@db:5432/aeu
+    ports:
+      - "8080:8080"
+volumes:
+  pgdata:

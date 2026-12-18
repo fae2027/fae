@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+*.log
+scanner/.expo/
+scanner/ios/
+scanner/android/
