@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS = {
   // Organisation logo as a PNG or JPEG data URL (set through PUT /api/settings/logo).
   logo: '',
   required_fields: DEFAULT_REQUIRED,
+  // Printed above the attendee's name on the QR page (leave empty for none).
+  qr_name_title: 'مهندس',
   email_subject: 'Your invitation – {{event_name_en}} | دعوتك – {{event_name_ar}}',
   email_intro_en: 'We are pleased to invite you to attend {{event_name_en}}. Please present the QR code below at the registration desk on arrival.',
   email_intro_ar: 'يسعدنا دعوتكم لحضور {{event_name_ar}}. يرجى إبراز رمز الاستجابة السريعة (QR) أدناه عند مكتب التسجيل عند الوصول.',

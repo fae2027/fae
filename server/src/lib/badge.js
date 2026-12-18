@@ -99,6 +99,10 @@ function drawQrPage(doc, a, png, settings, logo) {
   doc.image(png, (PW - qrSize) / 2, qrY, { width: qrSize });
   y = qrY + qrSize + 10;
 
+  // Title printed above the name (default "مهندس"), editable in Settings.
+  const title = String(settings.qr_name_title ?? '').trim();
+  if (title) y = centered(doc, title, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 16, color: '#0b3a63' }) + 2;
+
   y = centered(doc, a.full_name, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: a.full_name.length > 30 ? 17 : 21 });
   if (a.full_name_ar && a.full_name_ar !== a.full_name) y = centered(doc, a.full_name_ar, y + 2, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 19 });
   if (a.country) {

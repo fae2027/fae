@@ -52,6 +52,7 @@ const ar = {
   'Job title': 'المسمى الوظيفي',
   'Membership no.': 'رقم العضوية',
   'Division': 'الشعبة',
+  'Title above the name on the QR page': 'اللقب فوق الاسم في صفحة الـ QR',
   'Delete all': 'مسح الكل',
   'Delete filtered': 'مسح نتيجة البحث',
   'Deleted': 'تم المسح',

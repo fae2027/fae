@@ -42,6 +42,7 @@ export default function Settings({ user }) {
             <Field label={t('Dates')}><input value={s.event_dates} onChange={set('event_dates')} placeholder="15–17 March 2027 · ١٥–١٧ مارس ٢٠٢٧" /></Field>
             <Field label={t('Venue')}><input value={s.event_venue} onChange={set('event_venue')} /></Field>
             <Field label={t('City')}><input value={s.event_city} onChange={set('event_city')} /></Field>
+            <Field label={t('Title above the name on the QR page')}><input value={s.qr_name_title ?? ''} onChange={set('qr_name_title')} placeholder="مهندس" /></Field>
             <Field label={t('Contact email')}><input dir="ltr" value={s.contact_email} onChange={set('contact_email')} /></Field>
           </div>
         </div>
