@@ -5,7 +5,7 @@
   "description": "Arab Engineers Union conference registration and QR check-in system",
   "scripts": {
     "install:all": "npm ci --prefix server && npm ci --prefix web",
-    "build": "npm ci --prefix server --omit=dev && npm ci --prefix web && npm run build --prefix web",
+    "build": "npm ci --prefix server --omit=dev && npm ci --prefix web --include=dev && npm run build --prefix web",
     "start": "npm start --prefix server",
     "test": "npm test --prefix server"
   },
