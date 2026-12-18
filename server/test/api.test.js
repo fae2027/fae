@@ -343,3 +343,22 @@ describe('email settings', () => {
     expect(fail.body.error).toMatch(/Sending failed/);
   });
 });
+
+describe('membership number and division', () => {
+  it('saves, searches, filters and exports the division', async () => {
+    const r = await request(app).post('/api/attendees').set(as('staff')).send({ full_name: 'Nour Adel', email: 'nour@example.org', country: 'Egypt', membership_no: 'M-7781', division: 'Civil' });
+    expect(r.status).toBe(201);
+    expect(r.body.attendee).toMatchObject({ membership_no: 'M-7781', division: 'Civil' });
+    expect((await request(app).get('/api/attendees?q=m-7781').set(as('staff'))).body.total).toBe(1);
+    expect((await request(app).get('/api/attendees?division=Civil').set(as('staff'))).body.rows[0].email).toBe('nour@example.org');
+    const f = await request(app).get('/api/attendees/facets').set(as('staff'));
+    expect(f.body.divisions).toEqual([{ value: 'Civil', n: 1 }]);
+    const rep = await request(app).get('/api/reports/attendance?division=Civil').set(as('staff'));
+    expect(rep.body.rows).toHaveLength(1);
+    expect(rep.body.rows[0]).toMatchObject({ membership_no: 'M-7781', division: 'Civil' });
+  });
+  it('maps an Arabic "الشعبة" column on import', async () => {
+    const { suggestMapping } = await import('../src/lib/fields.js');
+    expect(suggestMapping(['الاسم', 'رقم العضوية', 'الشعبة'])).toMatchObject({ membership_no: 'رقم العضوية', division: 'الشعبة' });
+  });
+});

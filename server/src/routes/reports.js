@@ -31,7 +31,7 @@ const minutes = (v) => (v.out ? Math.max(0, Math.round((new Date(v.out.scanned_a
 async function attendance(q) {
   const { where, params } = buildFilter(q);
   const [people, events] = await Promise.all([
-    query(`SELECT a.id, a.code, a.full_name, a.full_name_ar, a.country, a.organization, a.category FROM attendees a ${where} ORDER BY a.full_name`, params),
+    query(`SELECT a.id, a.code, a.full_name, a.full_name_ar, a.country, a.organization, a.category, a.membership_no, a.division FROM attendees a ${where} ORDER BY a.full_name`, params),
     query(`SELECT c.attendee_id, c.result, c.direction, c.method, c.gate, c.scanned_at, u.name AS user_name
            FROM checkins c JOIN attendees a ON a.id = c.attendee_id LEFT JOIN users u ON u.id = c.user_id
            ${where} ${where ? 'AND' : 'WHERE'} c.result IN ('ok', 'undone') ORDER BY c.scanned_at, c.id`, params),
@@ -98,6 +98,8 @@ r.get('/attendance.xlsx', staff, async (req, res) => {
     { header: 'Name', key: 'full_name', width: 30 },
     { header: 'الاسم', key: 'full_name_ar', width: 30 },
     { header: 'Country / الدولة', key: 'country', width: 22 },
+    { header: 'Membership no. / رقم العضوية', key: 'membership_no', width: 16 },
+    { header: 'Division / الشعبة', key: 'division', width: 18 },
     { header: 'Organization / الجهة', key: 'organization', width: 28 },
     { header: 'Category / الفئة', key: 'category', width: 14 },
     { header: 'First check-in / أول حضور', key: 'first_in', width: 20 },
@@ -122,6 +124,7 @@ r.get('/attendance.xlsx', staff, async (req, res) => {
     { header: 'Name', key: 'full_name', width: 30 },
     { header: 'الاسم', key: 'full_name_ar', width: 30 },
     { header: 'Country / الدولة', key: 'country', width: 20 },
+    { header: 'Division / الشعبة', key: 'division', width: 18 },
     { header: 'Check-in / الحضور', key: 'in_at', width: 20 },
     { header: 'Check-in gate / بوابة الحضور', key: 'in_gate', width: 16 },
     { header: 'Check-out / الانصراف', key: 'out_at', width: 20 },

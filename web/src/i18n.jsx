@@ -51,6 +51,8 @@ const ar = {
   'Organization': 'الجهة',
   'Job title': 'المسمى الوظيفي',
   'Membership no.': 'رقم العضوية',
+  'Division': 'الشعبة',
+  'All divisions': 'كل الشعب',
   'Notes': 'ملاحظات',
   'Code': 'الرمز',
   'Invitation': 'الدعوة',

@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import { Field, useToast } from '../components/ui.jsx';
 
-const REQUIRABLE = [['full_name', 'Full name'], ['email', 'Email'], ['country', 'Country'], ['phone', 'Phone'], ['organization', 'Organization'], ['full_name_ar', 'Full name (Arabic)']];
+const REQUIRABLE = [['full_name', 'Full name'], ['email', 'Email'], ['country', 'Country'], ['phone', 'Phone'], ['organization', 'Organization'], ['full_name_ar', 'Full name (Arabic)'], ['membership_no', 'Membership no.'], ['division', 'Division']];
 
 export default function Settings({ user }) {
   const { t } = useI18n();

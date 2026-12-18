@@ -24,10 +24,11 @@ export function buildFilter(q) {
   if (q.q) {
     params.push(`%${String(q.q).trim().toLowerCase()}%`);
     const p = `$${params.length}`;
-    where.push(`(lower(a.full_name) LIKE ${p} OR lower(coalesce(a.full_name_ar,'')) LIKE ${p} OR lower(coalesce(a.email,'')) LIKE ${p} OR lower(a.code) LIKE ${p} OR coalesce(a.phone,'') LIKE ${p} OR lower(coalesce(a.organization,'')) LIKE ${p} OR lower(coalesce(a.membership_no,'')) LIKE ${p})`);
+    where.push(`(lower(a.full_name) LIKE ${p} OR lower(coalesce(a.full_name_ar,'')) LIKE ${p} OR lower(coalesce(a.email,'')) LIKE ${p} OR lower(a.code) LIKE ${p} OR coalesce(a.phone,'') LIKE ${p} OR lower(coalesce(a.organization,'')) LIKE ${p} OR lower(coalesce(a.membership_no,'')) LIKE ${p} OR lower(coalesce(a.division,'')) LIKE ${p})`);
   }
   if (q.country) add('a.country = ?', q.country);
   if (q.category) add('a.category = ?', q.category);
+  if (q.division) add('a.division = ?', q.division);
   if (q.organization) add('a.organization = ?', q.organization);
   if (q.invitation) add('a.invitation_status = ?', q.invitation);
   if (q.checked_in === 'yes') where.push('a.checked_in_at IS NOT NULL');
@@ -35,7 +36,7 @@ export function buildFilter(q) {
   return { where: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
 }
 
-const SORTS = { name: 'a.full_name', country: 'a.country', code: 'a.code', created: 'a.created_at', checked_in: 'a.checked_in_at', organization: 'a.organization' };
+const SORTS = { division: 'a.division', membership: 'a.membership_no', name: 'a.full_name', country: 'a.country', code: 'a.code', created: 'a.created_at', checked_in: 'a.checked_in_at', organization: 'a.organization' };
 
 r.get('/', requireAuth('admin', 'staff', 'scanner'), async (req, res) => {
   const { where, params } = buildFilter(req.query);
@@ -52,12 +53,13 @@ r.get('/', requireAuth('admin', 'staff', 'scanner'), async (req, res) => {
 });
 
 r.get('/facets', staff, async (_req, res) => {
-  const [countries, categories, orgs] = await Promise.all([
+  const [countries, categories, orgs, divisions] = await Promise.all([
     query('SELECT country AS value, count(*)::int AS n FROM attendees WHERE country IS NOT NULL GROUP BY country ORDER BY country'),
     query('SELECT category AS value, count(*)::int AS n FROM attendees GROUP BY category ORDER BY category'),
     query('SELECT organization AS value, count(*)::int AS n FROM attendees WHERE organization IS NOT NULL GROUP BY organization ORDER BY n DESC, organization LIMIT 300'),
+    query('SELECT division AS value, count(*)::int AS n FROM attendees WHERE division IS NOT NULL GROUP BY division ORDER BY division'),
   ]);
-  res.json({ countries: countries.rows, categories: categories.rows, organizations: orgs.rows });
+  res.json({ countries: countries.rows, categories: categories.rows, organizations: orgs.rows, divisions: divisions.rows });
 });
 
 async function emailTaken(email, exceptId) {
@@ -103,6 +105,7 @@ r.get('/export.xlsx', staff, async (req, res) => {
     { header: 'Organization', key: 'organization', width: 30 },
     { header: 'Job title', key: 'job_title', width: 22 },
     { header: 'Membership no.', key: 'membership_no', width: 16 },
+    { header: 'Division', key: 'division', width: 20 },
     { header: 'Category', key: 'category', width: 14 },
     { header: 'Invitation', key: 'invitation_status', width: 12 },
     { header: 'Invitation sent at', key: 'invitation_sent_at', width: 20 },
@@ -115,7 +118,7 @@ r.get('/export.xlsx', staff, async (req, res) => {
   ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
   ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B3A63' } };
   for (const a of rows) ws.addRow({ ...a, checked: a.checked_in_at ? 'Yes' : 'No' });
-  ws.autoFilter = { from: 'A1', to: 'Q1' };
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columns.length } };
   await audit(req.user.id, 'attendee.export', 'attendee', null, { count: rows.length });
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="attendees-${new Date().toISOString().slice(0, 10)}.xlsx"`);

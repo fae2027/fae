@@ -10,6 +10,7 @@ export const FIELDS = [
   { key: 'organization', label: 'Organization', aliases: ['organization', 'organisation', 'company', 'institution', 'syndicate', 'association', 'employer', 'الجهة', 'المؤسسة', 'الشركة', 'النقابة', 'جهة العمل', 'الهيئة'] },
   { key: 'job_title', label: 'Job title', aliases: ['job title', 'title', 'position', 'role', 'designation', 'المسمى الوظيفي', 'الوظيفة', 'المنصب'] },
   { key: 'membership_no', label: 'Membership no.', aliases: ['membership', 'membership no', 'membership number', 'member id', 'member no', 'رقم العضوية', 'العضوية'] },
+  { key: 'division', label: 'Division', aliases: ['division', 'section', 'discipline', 'specialty', 'specialization', 'engineering division', 'الشعبة', 'شعبة', 'الشعبه', 'التخصص', 'التخصص الهندسي'] },
   { key: 'category', label: 'Category', aliases: ['category', 'type', 'attendee type', 'delegation', 'الفئة', 'النوع', 'الصفة'] },
   { key: 'notes', label: 'Notes', aliases: ['notes', 'note', 'remarks', 'comments', 'ملاحظات'] },
 ];

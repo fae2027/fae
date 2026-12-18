@@ -11,7 +11,7 @@ export default function Reports() {
   const { t, lang } = useI18n();
   const toast = useToast();
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState({ q: '', country: '', category: '', status: '' });
+  const [filter, setFilter] = useState({ q: '', country: '', category: '', division: '', status: '' });
   const [facets, setFacets] = useState({ countries: [], categories: [] });
   const [data, setData] = useState({ summary: null, rows: [] });
   const [loading, setLoading] = useState(false);
@@ -48,6 +48,7 @@ export default function Reports() {
           <input style={{ flex: '2 1 240px' }} placeholder={t('Search name, email, code, phone…')} value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={filter.country} onChange={setF('country')}><option value="">{t('All countries')}</option>{facets.countries.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
           <select value={filter.category} onChange={setF('category')}><option value="">{t('All categories')}</option>{facets.categories.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
+          <select value={filter.division} onChange={setF('division')}><option value="">{t('All divisions')}</option>{(facets.divisions || []).map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
           <select value={filter.status} onChange={setF('status')}>
             <option value="">{t('Any status')}</option>
             <option value="inside">{t('Inside')}</option>
@@ -89,7 +90,7 @@ function FragmentRows({ a, open, onToggle, name, t, lang }) {
     <>
       <tr className={a.visits.length ? 'clickable' : ''} onClick={a.visits.length ? onToggle : undefined}>
         <td className="mono small">{a.visits.length ? (open ? '▾ ' : '▸ ') : ''}{a.code}</td>
-        <td>{name}{a.organization && <div className="muted small">{a.organization}</div>}</td>
+        <td>{name}<div className="muted small">{[a.membership_no, a.division, a.organization].filter(Boolean).join(' · ')}</div></td>
         <td>{lang === 'ar' ? a.country_ar : a.country}</td>
         <td className="small">{fmtTime(a.first_in, lang) || '—'}</td>
         <td className="small">{fmtTime(a.last_out, lang) || '—'}</td>

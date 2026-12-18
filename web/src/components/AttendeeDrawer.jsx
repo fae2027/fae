@@ -13,6 +13,7 @@ export const FORM_FIELDS = [
   ['organization', 'Organization'],
   ['job_title', 'Job title'],
   ['membership_no', 'Membership no.'],
+  ['division', 'Division'],
   ['category', 'Category'],
 ];
 

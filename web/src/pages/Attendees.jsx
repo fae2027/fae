@@ -9,11 +9,11 @@ const PAGE = 50;
 export default function Attendees({ user }) {
   const { t, lang } = useI18n();
   const toast = useToast();
-  const [filter, setFilter] = useState({ q: '', country: '', category: '', organization: '', checked_in: '', invitation: '' });
+  const [filter, setFilter] = useState({ q: '', country: '', category: '', division: '', organization: '', checked_in: '', invitation: '' });
   const [sort, setSort] = useState({ sort: 'name', dir: 'asc' });
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState({ total: 0, rows: [] });
-  const [facets, setFacets] = useState({ countries: [], categories: [], organizations: [] });
+  const [facets, setFacets] = useState({ countries: [], categories: [], organizations: [], divisions: [] });
   const [selected, setSelected] = useState(new Set());
   const [open, setOpen] = useState(null); // attendee id, 'new', or null
   const [loading, setLoading] = useState(false);
@@ -60,6 +60,7 @@ export default function Attendees({ user }) {
           <input style={{ flex: '2 1 240px' }} placeholder={t('Search name, email, code, phone…')} value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={filter.country} onChange={setF('country')}><option value="">{t('All countries')}</option>{facets.countries.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
           <select value={filter.category} onChange={setF('category')}><option value="">{t('All categories')}</option>{facets.categories.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
+          <select value={filter.division} onChange={setF('division')}><option value="">{t('All divisions')}</option>{(facets.divisions || []).map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
           <select value={filter.organization} onChange={setF('organization')} style={{ maxWidth: 220 }}><option value="">{t('All organizations')}</option>{facets.organizations.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.n})</option>)}</select>
           <select value={filter.checked_in} onChange={setF('checked_in')}><option value="">{t('Any status')}</option><option value="yes">{t('Checked in')}</option><option value="no">{t('Not checked in')}</option></select>
           <select value={filter.invitation} onChange={setF('invitation')}><option value="">{t('Any invitation status')}</option><option value="not_sent">{t('Not sent')}</option><option value="sent">{t('Sent')}</option><option value="failed">{t('Failed')}</option></select>
@@ -86,6 +87,8 @@ export default function Attendees({ user }) {
               <th onClick={() => toggleSort('name')} style={{ cursor: 'pointer' }}>{t('Full name')}{arrow('name')}</th>
               <th>{t('Email')}</th>
               <th onClick={() => toggleSort('country')} style={{ cursor: 'pointer' }}>{t('Country')}{arrow('country')}</th>
+              <th onClick={() => toggleSort('membership')} style={{ cursor: 'pointer' }}>{t('Membership no.')}{arrow('membership')}</th>
+              <th onClick={() => toggleSort('division')} style={{ cursor: 'pointer' }}>{t('Division')}{arrow('division')}</th>
               <th onClick={() => toggleSort('organization')} style={{ cursor: 'pointer' }}>{t('Organization')}{arrow('organization')}</th>
               <th>{t('Category')}</th>
               <th>{t('Invitation')}</th>
@@ -100,13 +103,15 @@ export default function Attendees({ user }) {
                 <td><div>{lang === 'ar' && a.full_name_ar ? a.full_name_ar : a.full_name}</div>{a.full_name_ar && <div className="muted small">{lang === 'ar' ? a.full_name : a.full_name_ar}</div>}</td>
                 <td dir="ltr" className="small" style={{ textAlign: 'start' }}>{a.email || <span className="badge err">—</span>}</td>
                 <td>{a.country}</td>
+                <td className="small mono">{a.membership_no}</td>
+                <td className="small">{a.division}</td>
                 <td className="small">{a.organization}</td>
                 <td>{a.category}</td>
                 <td><InviteBadge status={a.invitation_status} /></td>
                 <td><StatusBadge a={a} /></td>
               </tr>
             ))}
-            {!loading && data.rows.length === 0 && <tr><td colSpan={9} className="muted" style={{ textAlign: 'center', padding: 30 }}>{t('No attendees found')}</td></tr>}
+            {!loading && data.rows.length === 0 && <tr><td colSpan={11} className="muted" style={{ textAlign: 'center', padding: 30 }}>{t('No attendees found')}</td></tr>}
           </tbody>
         </table>
       </div>
