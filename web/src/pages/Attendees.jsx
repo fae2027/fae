@@ -41,6 +41,13 @@ export default function Attendees({ user }) {
   const activeFilter = useMemo(() => Object.fromEntries(Object.entries(filter).filter(([, v]) => v)), [filter]);
 
   const bulk = async (fn, okMsg) => { try { await fn(); toast(okMsg, 'ok'); setSelected(new Set()); load(); } catch (e) { toast(e.message, 'err'); } };
+  const deleteAll = () => {
+    const n = data.total;
+    const typed = window.prompt(`${t('This deletes')} ${n} ${t('attendees and their check-ins. It cannot be undone. Export Excel first if you need a copy. Type the number to confirm:')} ${n}`);
+    if (typed === null) return;
+    if (Number(typed) !== n) { toast(t('Number did not match. Nothing was deleted.'), 'err'); return; }
+    bulk(() => api.post('/attendees/bulk-delete', { filter: activeFilter, confirm: n }), `${t('Deleted')} ${n}`);
+  };
   const arrow = (k) => (sort.sort === k ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '');
 
   return (
@@ -49,6 +56,7 @@ export default function Attendees({ user }) {
         <div><h1>{t('Attendees')}</h1><div className="muted">{data.total} {t('Registered').toLowerCase()}</div></div>
         <div className="spacer" />
         <button className="primary" onClick={() => setOpen('new')}>+ {t('Add attendee')}</button>
+        {user?.role === 'admin' && data.total > 0 && <button className="danger" onClick={deleteAll}>{Object.keys(activeFilter).length ? t('Delete filtered') : t('Delete all')}</button>}
         <button onClick={() => download('GET', `/attendees/export.xlsx${qs(activeFilter)}`, undefined, 'attendees.xlsx').catch((e) => toast(e.message, 'err'))}>{t('Export Excel')}</button>
         <button onClick={() => download('POST', '/attendees/badges.pdf', ids.length ? { ids } : { filter: activeFilter }, 'badges.pdf').catch((e) => toast(e.message, 'err'))}>{t('Badges PDF')}</button>
         <button onClick={() => download('POST', '/attendees/qr-pages.pdf', ids.length ? { ids } : { filter: activeFilter }, 'qr-codes.pdf').catch((e) => toast(e.message, 'err'))}>{t('QR pages PDF')}</button>
@@ -88,6 +96,7 @@ export default function Attendees({ user }) {
             <option value="">{t('Change category…')}</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
           </select>
+          {user?.role === 'admin' && <button className="sm danger" onClick={() => window.confirm(`${t('Delete')} ${selected.size}? ${t('This cannot be undone.')}`) && bulk(() => api.post('/attendees/bulk-delete', { ids }), t('Deleted'))}>{t('Delete')}</button>}
           <button className="sm" onClick={() => setSelected(new Set())}>{t('Cancel')}</button>
         </div>
       )}

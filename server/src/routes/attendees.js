@@ -114,6 +114,23 @@ r.post('/bulk-update', staff, async (req, res) => {
   res.json({ updated: result.rowCount });
 });
 
+// Deletes selected attendees, or every attendee matching a filter (an empty filter means everyone).
+// Admin only; deleting by filter needs confirm = the number of attendees that will be deleted.
+r.post('/bulk-delete', requireAuth('admin'), async (req, res) => {
+  const { ids, filter, confirm } = req.body || {};
+  let result;
+  if (Array.isArray(ids) && ids.length) {
+    result = await query('DELETE FROM attendees WHERE id = ANY($1::uuid[]) RETURNING code', [ids]);
+  } else if (filter && typeof filter === 'object') {
+    const f = buildFilter(filter);
+    const n = (await query(`SELECT count(*)::int AS n FROM attendees a ${f.where}`, f.params)).rows[0].n;
+    if (Number(confirm) !== n) throw new HttpError(400, `Type ${n} to confirm deleting ${n} attendee(s)`);
+    result = await query(`DELETE FROM attendees a ${f.where} RETURNING code`, f.params);
+  } else throw new HttpError(400, 'Select attendees first');
+  await audit(req.user.id, 'attendee.bulk_delete', 'attendee', null, { count: result.rowCount, filter: filter || null, codes: result.rows.map((r) => r.code).slice(0, 500) });
+  res.json({ deleted: result.rowCount });
+});
+
 r.get('/export.xlsx', staff, async (req, res) => {
   const { where, params } = buildFilter(req.query);
   const { rows } = await query(`SELECT a.*, u.name AS checked_in_by_name FROM attendees a LEFT JOIN users u ON u.id = a.checked_in_by ${where} ORDER BY a.full_name`, params);

@@ -376,3 +376,16 @@ describe('bulk update', () => {
     expect((await request(app).post('/api/attendees/bulk-update').set(as('scanner')).send({ ids: [civil[0].id], field: 'category', value: 'VIP' })).status).toBe(403);
   });
 });
+
+describe('bulk delete', () => {
+  it('needs admin and the exact count to delete everyone', async () => {
+    const total = (await request(app).get('/api/attendees').set(as('staff'))).body.total;
+    expect((await request(app).post('/api/attendees/bulk-delete').set(as('staff')).send({ filter: {}, confirm: total })).status).toBe(403);
+    expect((await request(app).post('/api/attendees/bulk-delete').set(as('admin')).send({ filter: {}, confirm: total - 1 })).status).toBe(400);
+    const one = (await request(app).get('/api/attendees?q=nour').set(as('staff'))).body.rows[0];
+    expect((await request(app).post('/api/attendees/bulk-delete').set(as('admin')).send({ ids: [one.id] })).body.deleted).toBe(1);
+    const r = await request(app).post('/api/attendees/bulk-delete').set(as('admin')).send({ filter: {}, confirm: total - 1 });
+    expect(r.body.deleted).toBe(total - 1);
+    expect((await request(app).get('/api/attendees').set(as('staff'))).body.total).toBe(0);
+  });
+});
