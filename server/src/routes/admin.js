@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import { ZipArchive } from 'archiver';
 import PDFDocument from 'pdfkit';
-import { query, audit } from '../db.js';
+import { query, audit, tx } from '../db.js';
 import { requireAuth, signToken, HttpError } from '../auth.js';
 import { getSettings, saveSettings } from '../lib/settings.js';
 import { sendInvitation, buildInvitation, mailConfigured } from '../lib/mailer.js';
@@ -28,6 +28,31 @@ r.post('/auth/login', loginLimiter, async (req, res) => {
   await query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id]);
   await audit(user.id, 'auth.login', 'user', user.id, { ip: req.ip });
   res.json({ token: signToken(user), user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+});
+
+// First run: when no user exists yet, the dashboard offers a form to create the first admin.
+// Once any user exists this is closed for good.
+r.get('/auth/setup', async (_req, res) => {
+  const { rows } = await query('SELECT count(*)::int AS n FROM users');
+  res.json({ needsSetup: rows[0].n === 0 });
+});
+
+r.post('/auth/setup', loginLimiter, async (req, res) => {
+  const { email, name, password } = req.body || {};
+  if (!email || !/^\S+@\S+\.\S+$/.test(String(email))) throw new HttpError(400, 'A valid email is required');
+  if (!password || String(password).length < 10) throw new HttpError(400, 'Password must be at least 10 characters');
+  const user = await tx(async (c) => {
+    await c.query('LOCK TABLE users IN EXCLUSIVE MODE');
+    const { rows } = await c.query('SELECT count(*)::int AS n FROM users');
+    if (rows[0].n > 0) throw new HttpError(409, 'The first admin already exists. Sign in instead.');
+    const ins = await c.query(
+      'INSERT INTO users (email, name, password_hash, role) VALUES ($1,$2,$3,$4) RETURNING id, email, name, role',
+      [String(email).trim().toLowerCase(), String(name || 'Administrator').trim() || 'Administrator', await bcrypt.hash(String(password), 12), 'admin'],
+    );
+    return ins.rows[0];
+  });
+  await audit(user.id, 'auth.setup', 'user', user.id, { ip: req.ip });
+  res.status(201).json({ token: signToken(user), user });
 });
 
 r.get('/auth/me', requireAuth(), (req, res) => res.json({ user: req.user }));

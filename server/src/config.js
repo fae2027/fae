@@ -31,7 +31,8 @@ export const config = {
   jwtSecret: composer ? composer.input.jwtSecret.expose() : required('JWT_SECRET', isProd ? undefined : 'dev-jwt-secret-change-me'),
   qrSecret: composer ? composer.input.qrSecret.expose() : required('QR_SECRET', isProd ? undefined : 'dev-qr-secret-change-me'),
   publicUrl: process.env.PUBLIC_URL || 'http://localhost:8080',
-  corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+  // The dashboard on GitHub Pages calls the API from this origin.
+  corsOrigins: (process.env.CORS_ORIGINS || 'https://noha2026.github.io').split(',').map((s) => s.trim()).filter(Boolean),
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT || 587),
