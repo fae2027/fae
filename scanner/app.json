@@ -2,7 +2,7 @@
   "expo": {
     "name": "FAE Check-in",
     "slug": "fae-checkin",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -25,7 +25,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "versionCode": 2
     },
     "plugins": [
       "expo-secure-store",
@@ -39,7 +40,7 @@
       ]
     ],
     "extra": {
-      "defaultServerUrl": ""
+      "defaultServerUrl": "https://xjydrcdzp043zmlfzzuhwgl9.fra.prisma.build"
     }
   }
 }
