@@ -105,8 +105,8 @@ function drawQrPage(doc, a, png, settings, logo) {
   doc.image(png, (PW - qrSize) / 2, qrY, { width: qrSize });
   y = qrY + qrSize + 10;
 
-  // Title printed above the name (default "مهندس"), editable in Settings.
-  const title = String(settings.qr_name_title ?? '').trim();
+  // Title printed above the name: the attendee's academic title, else the default from Settings ("مهندس").
+  const title = String(a.academic_title || settings.qr_name_title || '').trim();
   if (title) y = centered(doc, title, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 16, color: '#0b3a63' }) + 2;
 
   y = centered(doc, a.full_name, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: a.full_name.length > 30 ? 17 : 21 });

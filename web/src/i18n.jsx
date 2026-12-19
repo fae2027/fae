@@ -52,6 +52,8 @@ const ar = {
   'Job title': 'المسمى الوظيفي',
   'Membership no.': 'رقم العضوية',
   'Division': 'الشعبة',
+  'Academic title': 'الدرجة العلمية',
+  'Default title above the name on the QR page (when the attendee has no academic title)': 'اللقب الافتراضي فوق الاسم في صفحة الـ QR (لو المشارك ملوش درجة علمية)',
   'Second logo (left of invitations)': 'اللوجو التاني (على شمال الدعوة)',
   'Shown on the left of invitation emails and QR pages, with the main logo on the right. PNG or JPG, up to 1 MB.': 'بيظهر على شمال إيميل الدعوة وصفحة الـ QR، واللوجو الأساسي على اليمين. PNG أو JPG لحد 1 ميجا.',
   'Title above the name on the QR page': 'اللقب فوق الاسم في صفحة الـ QR',

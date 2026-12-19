@@ -140,6 +140,7 @@ r.get('/export.xlsx', staff, async (req, res) => {
     { header: 'Code', key: 'code', width: 12 },
     { header: 'Full name', key: 'full_name', width: 30 },
     { header: 'Arabic name', key: 'full_name_ar', width: 30 },
+    { header: 'Academic title', key: 'academic_title', width: 16 },
     { header: 'Email', key: 'email', width: 32 },
     { header: 'Phone', key: 'phone', width: 18 },
     { header: 'Country', key: 'country', width: 20 },

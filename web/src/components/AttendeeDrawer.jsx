@@ -7,6 +7,7 @@ import CountryPicker from './CountryPicker.jsx';
 export const FORM_FIELDS = [
   ['full_name', 'Full name'],
   ['full_name_ar', 'Full name (Arabic)'],
+  ['academic_title', 'Academic title'],
   ['email', 'Email'],
   ['phone', 'Phone'],
   ['country', 'Country'],

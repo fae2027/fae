@@ -3,6 +3,7 @@ import { normalizeCountry } from './countries.js';
 // System fields an Excel column can be mapped to, with header aliases (English and Arabic).
 export const FIELDS = [
   { key: 'full_name', label: 'Full name', aliases: ['name', 'full name', 'fullname', 'attendee', 'attendee name', 'participant', 'participant name', 'english name', 'name (english)', 'الاسم', 'الاسم الكامل', 'اسم المشارك', 'الاسم بالانجليزية', 'الاسم بالإنجليزية'] },
+  { key: 'academic_title', label: 'Academic title', aliases: ['academic title', 'academic degree', 'degree', 'honorific', 'الدرجة العلمية', 'الدرجه العلميه', 'الدرجة', 'اللقب', 'اللقب العلمي'] },
   { key: 'full_name_ar', label: 'Full name (Arabic)', aliases: ['arabic name', 'name (arabic)', 'name ar', 'الاسم بالعربية', 'الاسم بالعربي', 'الاسم العربي'] },
   { key: 'email', label: 'Email', aliases: ['email', 'e-mail', 'email address', 'mail', 'البريد الالكتروني', 'البريد الإلكتروني', 'الايميل', 'الإيميل', 'البريد'] },
   { key: 'phone', label: 'Phone', aliases: ['phone', 'mobile', 'phone number', 'mobile number', 'tel', 'telephone', 'whatsapp', 'الهاتف', 'الجوال', 'رقم الهاتف', 'رقم الجوال', 'الموبايل', 'واتساب'] },

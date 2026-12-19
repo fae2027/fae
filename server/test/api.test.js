@@ -389,3 +389,15 @@ describe('bulk delete', () => {
     expect((await request(app).get('/api/attendees').set(as('staff'))).body.total).toBe(0);
   });
 });
+
+describe('academic title', () => {
+  it('saves the academic title and maps "الدرجة العلمية" on import', async () => {
+    const r = await request(app).post('/api/attendees').set(as('staff')).send({ full_name: 'Samir Fawzy', email: 'samir@example.org', country: 'Egypt', academic_title: 'دكتور مهندس' });
+    expect(r.status).toBe(201);
+    expect(r.body.attendee.academic_title).toBe('دكتور مهندس');
+    const pdf = await request(app).get(`/api/attendees/${r.body.attendee.id}/qr.pdf`).set(as('staff'));
+    expect(pdf.status).toBe(200);
+    const { suggestMapping } = await import('../src/lib/fields.js');
+    expect(suggestMapping(['الاسم', 'الدرجة العلمية'])).toMatchObject({ academic_title: 'الدرجة العلمية' });
+  });
+});
