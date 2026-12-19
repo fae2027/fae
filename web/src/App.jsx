@@ -13,6 +13,7 @@ import Users from './pages/Users.jsx';
 import Settings from './pages/Settings.jsx';
 import Activity from './pages/Activity.jsx';
 import Reports from './pages/Reports.jsx';
+import Tables from './pages/Tables.jsx';
 
 export default function App() {
   const { t, lang, setLang } = useI18n();
@@ -40,6 +41,7 @@ export default function App() {
     isStaff && ['/invitations', 'Invitations'],
     ['/checkin', 'Check-in'],
     isStaff && ['/reports', 'Attendance report'],
+    isStaff && ['/tables', 'Dinner tables'],
     isAdmin && ['/users', 'Users'],
     isStaff && ['/settings', 'Settings'],
     isAdmin && ['/activity', 'Activity log'],
@@ -70,6 +72,7 @@ export default function App() {
           {isStaff && <Route path="/invitations" element={<Invitations />} />}
           <Route path="/checkin" element={<CheckIn user={user} />} />
           {isStaff && <Route path="/reports" element={<Reports />} />}
+          {isStaff && <Route path="/tables" element={<Tables />} />}
           {isAdmin && <Route path="/users" element={<Users me={user} />} />}
           {isStaff && <Route path="/settings" element={<Settings user={user} />} />}
           {isAdmin && <Route path="/activity" element={<Activity />} />}

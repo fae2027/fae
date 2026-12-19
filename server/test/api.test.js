@@ -401,3 +401,35 @@ describe('academic title', () => {
     expect(suggestMapping(['الاسم', 'الدرجة العلمية'])).toMatchObject({ academic_title: 'الدرجة العلمية' });
   });
 });
+
+describe('dinner tables', () => {
+  it('creates tables, seats people up to the seat count, moves and unseats them', async () => {
+    const mk = async (n) => (await request(app).post('/api/attendees').set(as('staff')).send({ full_name: `Diner ${n}`, email: `diner${n}@example.org`, country: 'Egypt' })).body.attendee.id;
+    const ids = [await mk(1), await mk(2), await mk(3)];
+    const t1 = await request(app).post('/api/tables').set(as('staff')).send({ number: 1, capacity: 2 });
+    expect(t1.status).toBe(201);
+    const t2 = (await request(app).post('/api/tables').set(as('staff')).send({ number: 2, capacity: 10, name: 'VIP' })).body.table;
+    expect((await request(app).post('/api/tables').set(as('staff')).send({ number: 1, capacity: 5 })).status).toBe(409);
+    expect((await request(app).post('/api/tables').set(as('scanner')).send({ number: 3, capacity: 5 })).status).toBe(403);
+
+    // Only 2 seats at table 1.
+    expect((await request(app).post(`/api/tables/${t1.body.table.id}/seat`).set(as('staff')).send({ ids })).status).toBe(400);
+    expect((await request(app).post(`/api/tables/${t1.body.table.id}/seat`).set(as('staff')).send({ ids: ids.slice(0, 2) })).body.seated).toBe(2);
+    let un = (await request(app).get('/api/tables/unseated?q=diner').set(as('staff'))).body.attendees;
+    expect(un.map((a) => a.id)).toEqual([ids[2]]);
+    // Capacity can't go below the people already seated.
+    expect((await request(app).put(`/api/tables/${t1.body.table.id}`).set(as('staff')).send({ number: 1, capacity: 1 })).status).toBe(400);
+
+    // Move one person to table 2.
+    expect((await request(app).post(`/api/tables/${t2.id}/seat`).set(as('staff')).send({ ids: [ids[0]] })).body.seated).toBe(1);
+    const list = (await request(app).get('/api/tables').set(as('staff'))).body;
+    expect(list.tables.map((t) => [t.number, t.seated])).toEqual([[1, 1], [2, 1]]);
+    expect(list.summary).toMatchObject({ tables: 2, seats: 12, seated: 2 });
+
+    expect((await request(app).post('/api/tables/unseat').set(as('staff')).send({ ids: [ids[1]] })).body.unseated).toBe(1);
+    // Deleting a table frees the people at it.
+    expect((await request(app).delete(`/api/tables/${t2.id}`).set(as('staff'))).status).toBe(200);
+    un = (await request(app).get('/api/tables/unseated?q=diner').set(as('staff'))).body.attendees;
+    expect(un).toHaveLength(3);
+  });
+});

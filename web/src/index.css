@@ -163,3 +163,20 @@ td.cell-edit input { width: 100%; min-width: 120px; padding: 5px 7px; }
 .bar .c { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--navy-2); }
 .hbars { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
 .hbars div { flex: 1; background: var(--navy-2); border-radius: 3px 3px 0 0; min-height: 2px; }
+
+/* Dinner tables */
+.tables-layout { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; }
+.tables-pick { position: sticky; top: 12px; }
+.pick-list { max-height: 55vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+.pick-item { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.pick-item:last-child { border-bottom: 0; }
+.pick-item.on { background: #eef6f0; }
+.tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.table-card.full { border-color: var(--warn); }
+.seat-list { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; }
+.seat-list li { font-size: 13px; }
+.seat-row { display: flex; gap: 6px; align-items: center; }
+.seat-name { flex: 1; min-width: 0; }
+.seat-row select.sm { width: 120px; }
+select.sm { padding: 3px 6px; font-size: 12px; max-width: 150px; }
+@media (max-width: 900px) { .tables-layout { grid-template-columns: 1fr; } .tables-pick { position: static; } }
