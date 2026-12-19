@@ -89,13 +89,13 @@ function drawQrPage(doc, a, png, settings, logo) {
 
   let y = 30;
   if (logo) {
-    try { doc.image(logo.buffer, (PW - 110) / 2, y, { fit: [110, 110], align: 'center', valign: 'center' }); y += 118; } catch { /* unreadable logo: page still prints */ }
+    try { doc.image(logo.buffer, (PW - 230) / 2, y, { fit: [230, 130], align: 'center', valign: 'center' }); y += 136; } catch { /* unreadable logo: page still prints */ }
   }
   y = centered(doc, settings.event_name_ar, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 15, color: '#0b3a63' });
   y = centered(doc, settings.event_name_en, y + 2, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 11, color: '#0b3a63' });
 
-  const qrSize = 220;
-  const qrY = Math.max(y + 14, 210);
+  const qrSize = 200;
+  const qrY = Math.max(y + 10, 200);
   doc.image(png, (PW - qrSize) / 2, qrY, { width: qrSize });
   y = qrY + qrSize + 10;
 
