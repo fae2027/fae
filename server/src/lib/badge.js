@@ -88,8 +88,14 @@ function drawQrPage(doc, a, png, settings, logo) {
   doc.rect(0, PH - 8, PW, 8).fill('#c8a24a');
 
   let y = 30;
-  if (logo) {
-    try { doc.image(logo.buffer, (PW - 230) / 2, y, { fit: [230, 130], align: 'center', valign: 'center' }); y += 136; } catch { /* unreadable logo: page still prints */ }
+  const logo2 = logoImage(settings, 'logo2');
+  if (logo && logo2) {
+    // Second logo on the left, union logo on the right.
+    try { doc.image(logo2.buffer, 26, y, { fit: [150, 120], align: 'center', valign: 'center' }); } catch { /* unreadable logo */ }
+    try { doc.image(logo.buffer, PW - 26 - 150, y, { fit: [150, 120], align: 'center', valign: 'center' }); } catch { /* unreadable logo */ }
+    y += 128;
+  } else if (logo || logo2) {
+    try { doc.image((logo || logo2).buffer, (PW - 230) / 2, y, { fit: [230, 130], align: 'center', valign: 'center' }); y += 136; } catch { /* unreadable logo: page still prints */ }
   }
   y = centered(doc, settings.event_name_ar, y, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 15, color: '#0b3a63' });
   y = centered(doc, settings.event_name_en, y + 2, { font: 'Helvetica-Bold', arFont: AR_BOLD, size: 11, color: '#0b3a63' });

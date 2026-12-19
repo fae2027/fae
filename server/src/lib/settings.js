@@ -6,6 +6,9 @@ import { query } from '../db.js';
 // Official Arab Engineers Union logo, used until an admin uploads a different one.
 const DEFAULT_LOGO_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'default-logo.png');
 export const DEFAULT_LOGO = fs.existsSync(DEFAULT_LOGO_FILE) ? `data:image/png;base64,${fs.readFileSync(DEFAULT_LOGO_FILE).toString('base64')}` : '';
+// Second logo (80th anniversary), shown on the left of invitations and QR pages; the union logo goes on the right.
+const DEFAULT_LOGO2_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'second-logo.png');
+export const DEFAULT_LOGO2 = fs.existsSync(DEFAULT_LOGO2_FILE) ? `data:image/png;base64,${fs.readFileSync(DEFAULT_LOGO2_FILE).toString('base64')}` : '';
 import { DEFAULT_REQUIRED } from './fields.js';
 
 export const DEFAULT_SETTINGS = {
@@ -17,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   contact_email: '',
   // Organisation logo as a PNG or JPEG data URL (set through PUT /api/settings/logo).
   logo: '',
+  logo2: '',
   required_fields: DEFAULT_REQUIRED,
   // Printed above the attendee's name on the QR page (leave empty for none).
   qr_name_title: 'مهندس',
@@ -30,6 +34,7 @@ export async function getSettings() {
   const s = { ...DEFAULT_SETTINGS };
   for (const r of rows) if (r.key in DEFAULT_SETTINGS) s[r.key] = r.value; // other rows (e.g. smtp) stay private
   if (!s.logo) s.logo = DEFAULT_LOGO;
+  if (!s.logo2) s.logo2 = DEFAULT_LOGO2;
   return s;
 }
 
@@ -42,8 +47,8 @@ export async function saveSettings(patch) {
 }
 
 /** Decodes the stored logo into { buffer, mime } or null. */
-export function logoImage(settings) {
-  const m = /^data:(image\/(?:png|jpeg));base64,(.+)$/.exec(settings.logo || '');
+export function logoImage(settings, key = 'logo') {
+  const m = /^data:(image\/(?:png|jpeg));base64,(.+)$/.exec(settings[key] || '');
   return m ? { mime: m[1], buffer: Buffer.from(m[2], 'base64') } : null;
 }
 

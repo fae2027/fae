@@ -98,7 +98,9 @@ export function buildInvitation(attendee, settings) {
   const html = `<!doctype html><html><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8;padding:24px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden">
-${logoImage(settings) ? `<tr><td align="center" style="padding:20px 28px 8px"><img src="cid:logo" alt="Arab Engineers Union" style="max-height:90px;max-width:260px"/></td></tr>` : ''}
+${logoImage(settings) && logoImage(settings, 'logo2')
+    ? `<tr><td style="padding:20px 28px 8px"><table width="100%" cellpadding="0" cellspacing="0" dir="ltr"><tr><td align="left" width="50%"><img src="cid:logo2" alt="" style="max-height:100px;max-width:200px"/></td><td align="right" width="50%"><img src="cid:logo" alt="Federation of Arab Engineers" style="max-height:100px;max-width:200px"/></td></tr></table></td></tr>`
+    : logoImage(settings) ? `<tr><td align="center" style="padding:20px 28px 8px"><img src="cid:logo" alt="Federation of Arab Engineers" style="max-height:90px;max-width:260px"/></td></tr>` : ''}
 <tr><td style="background:#0b3a63;color:#fff;padding:24px 28px">
   <div style="font-size:20px;font-weight:bold">${esc(settings.event_name_en)}</div>
   <div dir="rtl" style="font-size:20px;font-weight:bold;margin-top:6px;text-align:right">${esc(settings.event_name_ar)}</div>
@@ -134,6 +136,7 @@ export async function sendInvitation(attendee, settings) {
   const png = await qrPng(attendee.code, 480);
   const page = await qrPageBuffer(attendee, settings);
   const logo = logoImage(settings);
+  const logo2 = logo && logoImage(settings, 'logo2');
   await getTransport().sendMail({
     from: mailSettings().from,
     to: attendee.email,
@@ -145,6 +148,7 @@ export async function sendInvitation(attendee, settings) {
       // Printable page with the union logo, name, country and QR code.
       { filename: `${attendee.code}.pdf`, content: page, contentType: 'application/pdf' },
       ...(logo ? [{ filename: `logo.${logo.mime === 'image/png' ? 'png' : 'jpg'}`, content: logo.buffer, cid: 'logo' }] : []),
+      ...(logo2 ? [{ filename: `logo2.${logo2.mime === 'image/png' ? 'png' : 'jpg'}`, content: logo2.buffer, cid: 'logo2' }] : []),
     ],
   });
 }
