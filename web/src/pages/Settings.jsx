@@ -40,12 +40,28 @@ export default function Settings({ user }) {
           <div className="form-grid">
             <Field label={t('Event name (English)')}><input value={s.event_name_en} onChange={set('event_name_en')} /></Field>
             <Field label={t('Event name (Arabic)')}><input dir="rtl" value={s.event_name_ar} onChange={set('event_name_ar')} /></Field>
-            <Field label={t('Dates')}><input value={s.event_dates} onChange={set('event_dates')} placeholder="15–17 March 2027 · ١٥–١٧ مارس ٢٠٢٧" /></Field>
+            <Field label={t('Tagline (Arabic)')}><input dir="rtl" value={s.event_tagline_ar ?? ''} onChange={set('event_tagline_ar')} /></Field>
+            <Field label={t('Dates')}><input value={s.event_dates} onChange={set('event_dates')} placeholder="31 يناير – 3 فبراير 2027" /></Field>
+            <Field label={t('Hijri dates')}><input dir="rtl" value={s.event_dates_hijri ?? ''} onChange={set('event_dates_hijri')} /></Field>
+            <Field label={t('Time')}><input dir="rtl" value={s.event_time ?? ''} onChange={set('event_time')} /></Field>
             <Field label={t('Venue')}><input value={s.event_venue} onChange={set('event_venue')} /></Field>
             <Field label={t('City')}><input value={s.event_city} onChange={set('event_city')} /></Field>
             <Field label={t('Default title above the name on the QR page (when the attendee has no academic title)')}><input value={s.qr_name_title ?? ''} onChange={set('qr_name_title')} placeholder="مهندس" /></Field>
+            <Field label={t('Location link (Google Maps)')}><input dir="ltr" value={s.maps_url ?? ''} onChange={set('maps_url')} placeholder="https://maps.app.goo.gl/…" /></Field>
+            <Field label={t('Phone for enquiries / RSVP')}><input dir="ltr" value={s.contact_phone ?? ''} onChange={set('contact_phone')} /></Field>
             <Field label={t('Contact email')}><input dir="ltr" value={s.contact_email} onChange={set('contact_email')} /></Field>
           </div>
+        </div>
+        <div className="card">
+          <h2>{t('Invitation card')}</h2>
+          <div className="form-grid">
+            <Field label={t('Greeting line')}><input dir="rtl" value={s.invite_greeting_ar ?? ''} onChange={set('invite_greeting_ar')} /></Field>
+            <Field label={t('Line after the name')}><input dir="rtl" value={s.invite_purpose_ar ?? ''} onChange={set('invite_purpose_ar')} /></Field>
+            <Field label={t('Instructions line')}><input dir="rtl" value={s.invite_note_ar ?? ''} onChange={set('invite_note_ar')} /></Field>
+            <Field label={t('Signatory name')}><input dir="rtl" value={s.signatory_name ?? ''} onChange={set('signatory_name')} /></Field>
+            <Field label={t('Signatory title')}><input dir="rtl" value={s.signatory_title ?? ''} onChange={set('signatory_title')} /></Field>
+          </div>
+          <p className="muted small">{t('Leave a field empty to hide it on the invitation.')}</p>
         </div>
         <div className="card">
           <h2>{t('Required fields')}</h2>

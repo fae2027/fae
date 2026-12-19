@@ -4,7 +4,6 @@ import { query } from '../db.js';
 import { qrPng } from './qr.js';
 import { qrPageBuffer } from './badge.js';
 import { fillTemplate, logoImage } from './settings.js';
-import { countryAr } from './countries.js';
 
 let transport;
 let transportKey = '';
@@ -90,39 +89,50 @@ export function buildInvitation(attendee, settings) {
   const subject = fillTemplate(settings.email_subject, vars);
   const introEn = esc(fillTemplate(settings.email_intro_en, vars));
   const introAr = esc(fillTemplate(settings.email_intro_ar, vars));
+  const venue = [settings.event_venue, settings.event_city].filter(Boolean).join('، ');
   const details = [
-    settings.event_dates && [`Date`, `التاريخ`, settings.event_dates],
-    settings.event_venue && [`Venue`, `المكان`, settings.event_venue + (settings.event_city ? `, ${settings.event_city}` : '')],
+    settings.event_dates && [`Date`, `التاريخ`, [settings.event_dates, settings.event_dates_hijri].filter(Boolean).join(' — ')],
+    settings.event_time && [`Time`, `الموعد`, settings.event_time],
+    venue && [`Venue`, `المكان`, venue],
   ].filter(Boolean);
+  const title = String(attendee.academic_title || settings.qr_name_title || '').trim();
+  const nameAr = attendee.full_name_ar || attendee.full_name;
+  const gold = '#b8913a';
+  const green = '#0b5a2e';
 
-  const html = `<!doctype html><html><body style="margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8;padding:24px 0"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden">
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f4f1e8;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1e8;padding:24px 0"><tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fffdf6;border:2px solid ${gold};border-radius:6px;overflow:hidden">
 ${logoImage(settings) && logoImage(settings, 'logo2')
     ? `<tr><td style="padding:20px 28px 8px"><table width="100%" cellpadding="0" cellspacing="0" dir="ltr"><tr><td align="left" width="50%"><img src="cid:logo2" alt="" style="max-height:100px;max-width:200px"/></td><td align="right" width="50%"><img src="cid:logo" alt="Federation of Arab Engineers" style="max-height:100px;max-width:200px"/></td></tr></table></td></tr>`
     : logoImage(settings) ? `<tr><td align="center" style="padding:20px 28px 8px"><img src="cid:logo" alt="Federation of Arab Engineers" style="max-height:90px;max-width:260px"/></td></tr>` : ''}
-<tr><td style="background:#0b3a63;color:#fff;padding:24px 28px">
-  <div style="font-size:20px;font-weight:bold">${esc(settings.event_name_en)}</div>
-  <div dir="rtl" style="font-size:20px;font-weight:bold;margin-top:6px;text-align:right">${esc(settings.event_name_ar)}</div>
+<tr><td align="center" style="background:${green};color:#fff;padding:22px 28px;border-top:3px solid ${gold};border-bottom:3px solid ${gold}">
+  <div dir="rtl" style="font-size:24px;font-weight:bold">${esc(settings.event_name_ar)}</div>
+  ${settings.event_tagline_ar ? `<div dir="rtl" style="font-size:15px;color:#f3dfa6;margin-top:6px">${esc(settings.event_tagline_ar)}</div>` : ''}
+  <div style="font-size:14px;margin-top:8px;opacity:.9">${esc(settings.event_name_en)}</div>
 </td></tr>
 <tr><td style="padding:24px 28px">
-  <p style="margin:0 0 12px">Dear ${esc(attendee.full_name)},</p>
-  <p style="margin:0 0 20px;line-height:1.6">${introEn}</p>
-  <div dir="rtl" style="text-align:right">
-    <p style="margin:0 0 12px">السيد/ة ${esc(attendee.full_name_ar || attendee.full_name)} المحترم/ة،</p>
-    <p style="margin:0 0 20px;line-height:1.8">${introAr}</p>
+  <div dir="rtl" style="text-align:center">
+    ${settings.invite_greeting_ar ? `<p style="margin:0 0 8px;font-size:16px">${esc(settings.invite_greeting_ar)}</p>` : ''}
+    <p style="margin:0 0 8px;font-size:22px;font-weight:bold;color:${green}">${esc(title ? `${title} / ${nameAr}` : nameAr)}</p>
+    ${settings.invite_purpose_ar ? `<p style="margin:0 0 16px;font-size:16px">${esc(settings.invite_purpose_ar)}</p>` : ''}
+    <p style="margin:0 0 16px;line-height:1.8;text-align:right">${introAr}</p>
   </div>
-  <div style="text-align:center;margin:24px 0">
-    <img src="cid:qrcode" width="240" height="240" alt="QR code" style="border:1px solid #e5e7eb;border-radius:8px"/>
-    <div style="font-family:monospace;font-size:16px;margin-top:8px;letter-spacing:1px">${esc(attendee.code)}</div>
-  </div>
-  <table width="100%" cellpadding="6" style="border-top:1px solid #e5e7eb;font-size:14px">
-    <tr><td>Name</td><td align="right" dir="rtl">الاسم</td></tr>
-    <tr><td colspan="2" style="font-weight:bold">${esc(attendee.full_name)}${attendee.country ? ` · ${esc(attendee.country)} / ${esc(countryAr(attendee.country))}` : ''}</td></tr>
-    ${details.map(([en, ar, v]) => `<tr><td>${en}</td><td align="right" dir="rtl">${ar}</td></tr><tr><td colspan="2" style="font-weight:bold">${esc(v)}</td></tr>`).join('')}
+  <p style="margin:0 0 6px">Dear ${esc(attendee.full_name)},</p>
+  <p style="margin:0 0 16px;line-height:1.6">${introEn}</p>
+  <table width="100%" cellpadding="6" style="border-top:1px solid ${gold};border-bottom:1px solid ${gold};font-size:14px">
+    ${details.map(([en, ar, v]) => `<tr><td style="color:#6b7280">${en}</td><td align="right" dir="rtl" style="color:#6b7280">${ar}</td></tr><tr><td colspan="2" align="center" dir="auto" style="font-weight:bold">${esc(v)}</td></tr>`).join('')}
   </table>
-  <p style="font-size:12px;color:#6b7280;margin-top:20px">This QR code is personal. Please do not share it. · هذا الرمز شخصي، يرجى عدم مشاركته.</p>
-  ${settings.contact_email ? `<p style="font-size:12px;color:#6b7280">Contact / للتواصل: ${esc(settings.contact_email)}</p>` : ''}
+  <div style="text-align:center;margin:22px 0">
+    <img src="cid:qrcode" width="220" height="220" alt="QR code" style="border:2px solid ${gold};border-radius:8px;padding:6px;background:#fff"/>
+    <div style="font-family:monospace;font-size:15px;margin-top:8px;letter-spacing:1px">${esc(attendee.code)}</div>
+    ${settings.maps_url ? `<div style="margin-top:14px"><a href="${esc(settings.maps_url)}" style="display:inline-block;background:${green};color:#fff;text-decoration:none;padding:9px 18px;border-radius:6px;font-size:14px">موقع الحفل على الخريطة · Location on map</a></div>` : ''}
+  </div>
+  ${settings.invite_note_ar ? `<p dir="rtl" style="text-align:center;font-weight:bold;color:#9a3412;margin:0 0 6px">${esc(settings.invite_note_ar)}</p>` : ''}
+  <p style="text-align:center;font-size:12px;color:#6b7280;margin:0 0 16px">Please present this invitation at the entrance. It is personal and non-transferable.</p>
+  ${settings.signatory_name ? `<div dir="rtl" style="text-align:left;margin-top:10px"><div style="font-size:14px">${esc(settings.signatory_title || '')}</div><div style="font-size:16px;font-weight:bold;color:${green}">${esc(settings.signatory_name)}</div></div>` : ''}
+  ${settings.contact_phone ? `<p dir="rtl" style="text-align:center;font-size:13px;color:#374151">للاستفسار وتأكيد الحضور: <span dir="ltr">${esc(settings.contact_phone)}</span></p>` : ''}
+  ${settings.contact_email ? `<p style="text-align:center;font-size:12px;color:#6b7280">Contact / للتواصل: ${esc(settings.contact_email)}</p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
 
   const text = `Dear ${attendee.full_name},\n\n${fillTemplate(settings.email_intro_en, vars)}\n\nYour attendee code: ${attendee.code}\n\n${fillTemplate(settings.email_intro_ar, vars)}`;

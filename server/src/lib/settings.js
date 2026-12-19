@@ -12,12 +12,22 @@ export const DEFAULT_LOGO2 = fs.existsSync(DEFAULT_LOGO2_FILE) ? `data:image/png
 import { DEFAULT_REQUIRED } from './fields.js';
 
 export const DEFAULT_SETTINGS = {
-  event_name_en: 'Arab Engineers Union Conference',
-  event_name_ar: 'مؤتمر اتحاد المهندسين العرب',
-  event_dates: '',
+  event_name_en: 'Eighty Years Since the Founding',
+  event_name_ar: 'ثمانون عاماً على التأسيس',
+  event_tagline_ar: 'إرث راسخ ورؤية للمستقبل',
+  event_dates: '31 يناير – 3 فبراير 2027',
+  event_dates_hijri: '23 – 26 شعبان 1448 هـ',
+  event_time: 'يبدأ التسجيل الساعة 8:00 صباحاً',
   event_venue: '',
-  event_city: '',
+  event_city: 'القاهرة – جمهورية مصر العربية',
+  maps_url: '',
   contact_email: '',
+  contact_phone: '',
+  invite_greeting_ar: 'يتشرف اتحاد المهندسين العرب بدعوة سيادتكم',
+  invite_purpose_ar: 'لحضور فعاليات الاحتفال بمرور ثمانين عاماً على تأسيس الاتحاد',
+  invite_note_ar: 'برجاء إبراز هذه الدعوة عند الدخول  •  الدعوة شخصية',
+  signatory_name: '',
+  signatory_title: 'الأمين العام',
   // Organisation logo as a PNG or JPEG data URL (set through PUT /api/settings/logo).
   logo: '',
   logo2: '',
@@ -29,10 +39,17 @@ export const DEFAULT_SETTINGS = {
   email_intro_ar: 'يسعدنا دعوتكم لحضور {{event_name_ar}}. يرجى إبراز رمز الاستجابة السريعة (QR) أدناه عند مكتب التسجيل عند الوصول.',
 };
 
+const EVENT_DEFAULTED = new Set(['event_dates', 'event_city']);
+
 export async function getSettings() {
   const { rows } = await query('SELECT key, value FROM settings');
   const s = { ...DEFAULT_SETTINGS };
-  for (const r of rows) if (r.key in DEFAULT_SETTINGS) s[r.key] = r.value; // other rows (e.g. smtp) stay private
+  for (const r of rows) {
+    if (!(r.key in DEFAULT_SETTINGS)) continue; // other rows (e.g. smtp) stay private
+    // Event details saved empty before they had defaults keep the default text.
+    if (r.value === '' && EVENT_DEFAULTED.has(r.key)) continue;
+    s[r.key] = r.value;
+  }
   if (!s.logo) s.logo = DEFAULT_LOGO;
   if (!s.logo2) s.logo2 = DEFAULT_LOGO2;
   return s;
