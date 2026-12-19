@@ -9,6 +9,9 @@ export const DEFAULT_LOGO = fs.existsSync(DEFAULT_LOGO_FILE) ? `data:image/png;b
 // Second logo (80th anniversary), shown on the left of invitations and QR pages; the union logo goes on the right.
 const DEFAULT_LOGO2_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'second-logo.png');
 export const DEFAULT_LOGO2 = fs.existsSync(DEFAULT_LOGO2_FILE) ? `data:image/png;base64,${fs.readFileSync(DEFAULT_LOGO2_FILE).toString('base64')}` : '';
+// Secretary-General's signature, printed above the signatory name on invitations.
+const DEFAULT_SIGNATURE_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'signature.png');
+export const DEFAULT_SIGNATURE = fs.existsSync(DEFAULT_SIGNATURE_FILE) ? `data:image/png;base64,${fs.readFileSync(DEFAULT_SIGNATURE_FILE).toString('base64')}` : '';
 import { DEFAULT_REQUIRED } from './fields.js';
 
 export const DEFAULT_SETTINGS = {
@@ -26,11 +29,12 @@ export const DEFAULT_SETTINGS = {
   invite_greeting_ar: 'يتشرف اتحاد المهندسين العرب بدعوة سيادتكم',
   invite_purpose_ar: 'لحضور فعاليات الاحتفال بمرور ثمانين عاماً على تأسيس الاتحاد',
   invite_note_ar: 'برجاء إبراز هذه الدعوة عند الدخول  •  الدعوة شخصية',
-  signatory_name: '',
+  signatory_name: 'أ.د.م. عادل إبراهيم الحديثي',
   signatory_title: 'الأمين العام',
   // Organisation logo as a PNG or JPEG data URL (set through PUT /api/settings/logo).
   logo: '',
   logo2: '',
+  signature: '',
   required_fields: DEFAULT_REQUIRED,
   // Printed above the attendee's name on the QR page (leave empty for none).
   qr_name_title: 'مهندس',
@@ -39,7 +43,7 @@ export const DEFAULT_SETTINGS = {
   email_intro_ar: 'يسعدنا دعوتكم لحضور {{event_name_ar}}. يرجى إبراز رمز الاستجابة السريعة (QR) أدناه عند مكتب التسجيل عند الوصول.',
 };
 
-const EVENT_DEFAULTED = new Set(['event_dates', 'event_city']);
+const EVENT_DEFAULTED = new Set(['event_dates', 'event_city', 'signatory_name']);
 
 export async function getSettings() {
   const { rows } = await query('SELECT key, value FROM settings');
@@ -52,6 +56,7 @@ export async function getSettings() {
   }
   if (!s.logo) s.logo = DEFAULT_LOGO;
   if (!s.logo2) s.logo2 = DEFAULT_LOGO2;
+  if (!s.signature) s.signature = DEFAULT_SIGNATURE;
   return s;
 }
 

@@ -130,7 +130,7 @@ ${logoImage(settings) && logoImage(settings, 'logo2')
   </div>
   ${settings.invite_note_ar ? `<p dir="rtl" style="text-align:center;font-weight:bold;color:#9a3412;margin:0 0 6px">${esc(settings.invite_note_ar)}</p>` : ''}
   <p style="text-align:center;font-size:12px;color:#6b7280;margin:0 0 16px">Please present this invitation at the entrance. It is personal and non-transferable.</p>
-  ${settings.signatory_name ? `<div dir="rtl" style="text-align:left;margin-top:10px"><div style="font-size:14px">${esc(settings.signatory_title || '')}</div><div style="font-size:16px;font-weight:bold;color:${green}">${esc(settings.signatory_name)}</div></div>` : ''}
+  ${settings.signatory_name ? `<div dir="rtl" style="text-align:left;margin-top:10px"><div style="font-size:14px">${esc(settings.signatory_title || '')}</div>${logoImage(settings, 'signature') ? '<img src="cid:signature" alt="" style="max-height:60px;max-width:200px;display:block"/>' : ''}<div style="font-size:16px;font-weight:bold;color:${green}">${esc(settings.signatory_name)}</div></div>` : ''}
   ${settings.contact_phone ? `<p dir="rtl" style="text-align:center;font-size:13px;color:#374151">للاستفسار وتأكيد الحضور: <span dir="ltr">${esc(settings.contact_phone)}</span></p>` : ''}
   ${settings.contact_email ? `<p style="text-align:center;font-size:12px;color:#6b7280">Contact / للتواصل: ${esc(settings.contact_email)}</p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
@@ -147,6 +147,7 @@ export async function sendInvitation(attendee, settings) {
   const page = await qrPageBuffer(attendee, settings);
   const logo = logoImage(settings);
   const logo2 = logo && logoImage(settings, 'logo2');
+  const signature = settings.signatory_name && logoImage(settings, 'signature');
   await getTransport().sendMail({
     from: mailSettings().from,
     to: attendee.email,
@@ -159,6 +160,7 @@ export async function sendInvitation(attendee, settings) {
       { filename: `${attendee.code}.pdf`, content: page, contentType: 'application/pdf' },
       ...(logo ? [{ filename: `logo.${logo.mime === 'image/png' ? 'png' : 'jpg'}`, content: logo.buffer, cid: 'logo' }] : []),
       ...(logo2 ? [{ filename: `logo2.${logo2.mime === 'image/png' ? 'png' : 'jpg'}`, content: logo2.buffer, cid: 'logo2' }] : []),
+      ...(signature ? [{ filename: `signature.${signature.mime === 'image/png' ? 'png' : 'jpg'}`, content: signature.buffer, cid: 'signature' }] : []),
     ],
   });
 }

@@ -62,6 +62,8 @@ const ar = {
   'Line after the name': 'السطر اللي بعد الاسم',
   'Instructions line': 'سطر التعليمات',
   'Signatory name': 'اسم الموقّع',
+  Signature: 'التوقيع',
+  'Printed above the signatory name on invitation emails and QR pages. Use a PNG with a transparent background, up to 1 MB.': 'يظهر فوق اسم الموقّع في إيميل الدعوة وصفحة QR. يفضّل صورة PNG بخلفية شفافة، حتى 1 ميجا.',
   'Signatory title': 'منصب الموقّع',
   'Leave a field empty to hide it on the invitation.': 'سيب أي خانة فاضية عشان متظهرش في الدعوة.',
   'Academic title': 'الدرجة العلمية',

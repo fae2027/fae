@@ -132,7 +132,7 @@ r.post('/settings/email/test', admin, async (req, res) => {
   res.json({ ok: true, to });
 });
 r.put('/settings', admin, async (req, res) => {
-  const { logo: _ignored, logo2: _ignored2, ...patch } = req.body || {};
+  const { logo: _ignored, logo2: _ignored2, signature: _ignored3, ...patch } = req.body || {};
   const settings = await saveSettings(patch);
   await audit(req.user.id, 'settings.update', 'settings', null, Object.keys(req.body || {}));
   res.json({ settings });
@@ -140,7 +140,7 @@ r.put('/settings', admin, async (req, res) => {
 
 // Logo upload: PNG or JPEG up to 1 MB, sent as a data URL. An empty value removes it.
 r.put('/settings/logo', admin, async (req, res) => {
-  const key = req.body?.which === 'logo2' ? 'logo2' : 'logo';
+  const key = ['logo2', 'signature'].includes(req.body?.which) ? req.body.which : 'logo';
   const logo = String(req.body?.logo || '');
   if (logo) {
     const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(logo);
@@ -194,7 +194,7 @@ r.get('/invitations/preview/:id', staff, async (req, res) => {
   const { subject, html } = buildInvitation(rows[0], await getSettings());
   const dataUrl = `data:image/png;base64,${(await qrPng(rows[0].code, 480)).toString('base64')}`;
   const settings = await getSettings();
-  res.json({ to: rows[0].email, subject, html: html.replace('cid:qrcode', dataUrl).replace('cid:logo2', settings.logo2 || '').replace('cid:logo', settings.logo || '') });
+  res.json({ to: rows[0].email, subject, html: html.replace('cid:qrcode', dataUrl).replace('cid:logo2', settings.logo2 || '').replace('cid:signature', settings.signature || '').replace('cid:logo', settings.logo || '') });
 });
 
 // Body: { ids: [...] } or { filter: {...}, onlyUnsent: true }

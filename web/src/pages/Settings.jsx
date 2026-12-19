@@ -33,6 +33,7 @@ export default function Settings({ user }) {
       <div className="page-head"><h1>{t('Settings')}</h1></div>
       {isAdmin && <LogoCard />}
       {isAdmin && <LogoCard which="logo2" />}
+      {isAdmin && <LogoCard which="signature" />}
       {isAdmin && <EmailCard me={user} />}
       <fieldset disabled={!isAdmin} style={{ border: 0, padding: 0, margin: 0 }} className="grid">
         <div className="card">
@@ -99,13 +100,13 @@ function LogoCard({ which = 'logo' }) {
   const toast = useToast();
   const [logo, setLogo] = useState(null);
   useEffect(() => {
-    if (which === 'logo2') api.get('/settings').then((r) => setLogo(r.settings.logo2 || null)).catch(() => {});
+    if (which !== 'logo') api.get('/settings').then((r) => setLogo(r.settings[which] || null)).catch(() => {});
     else api.get('/branding').then((b) => setLogo(b.logo)).catch(() => {});
   }, [which]);
   const save = async (value) => {
     try {
       await api.put('/settings/logo', { logo: value, which });
-      if (which === 'logo2') { const r = await api.get('/settings'); setLogo(r.settings.logo2 || null); } else setLogo(value || null);
+      if (which !== 'logo') { const r = await api.get('/settings'); setLogo(r.settings[which] || null); } else setLogo(value || null);
       window.dispatchEvent(new Event('fae:branding'));
       toast(t('Saved'), 'ok');
     } catch (e) { toast(e.message, 'err'); }
@@ -119,8 +120,8 @@ function LogoCard({ which = 'logo' }) {
   };
   return (
     <div className="card">
-      <h2>{which === 'logo2' ? t('Second logo (left of invitations)') : t('Logo')}</h2>
-      <p className="muted small">{which === 'logo2' ? t('Shown on the left of invitation emails and QR pages, with the main logo on the right. PNG or JPG, up to 1 MB.') : t('Shown on the sign-in page, the dashboard, badges, invitation emails and the mobile app. PNG or JPG, up to 1 MB.')}</p>
+      <h2>{which === 'signature' ? t('Signature') : which === 'logo2' ? t('Second logo (left of invitations)') : t('Logo')}</h2>
+      <p className="muted small">{which === 'signature' ? t('Printed above the signatory name on invitation emails and QR pages. Use a PNG with a transparent background, up to 1 MB.') : which === 'logo2' ? t('Shown on the left of invitation emails and QR pages, with the main logo on the right. PNG or JPG, up to 1 MB.') : t('Shown on the sign-in page, the dashboard, badges, invitation emails and the mobile app. PNG or JPG, up to 1 MB.')}</p>
       <div className="row">
         {logo ? <img src={logo} alt="" style={{ maxHeight: 90, maxWidth: 220, border: '1px solid var(--border)', borderRadius: 8, padding: 6, background: '#fff' }} /> : <span className="badge warn">{t('No logo uploaded yet')}</span>}
         <label className="btn">{t('Upload logo')}<input type="file" accept="image/png,image/jpeg" style={{ display: 'none' }} onChange={(e) => pick(e.target.files[0])} /></label>

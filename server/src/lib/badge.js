@@ -204,7 +204,7 @@ function drawQrPage(doc, a, png, settings, logo, mapPng) {
   y = detail(doc, 'place', [settings.event_venue, settings.event_city].filter(Boolean).join('، '), y);
 
   // Entry QR in the middle; a smaller map QR on the left when a location link is set.
-  const qrSize = 138;
+  const qrSize = 128;
   const qrY = y + 8;
   const qrX = mapPng ? PW / 2 + 4 : (PW - qrSize) / 2;
   doc.save().lineWidth(1).strokeColor(GOLD).roundedRect(qrX - 5, qrY - 5, qrSize + 10, qrSize + 10, 6).stroke().restore();
@@ -212,7 +212,7 @@ function drawQrPage(doc, a, png, settings, logo, mapPng) {
   const cap = (text, cx, cy) => doc.fillColor('#4b5563').font(AR).fontSize(8.5).text(text, cx - 80, cy, opts(text, { width: 160, align: 'center' }));
   cap('رمز الدخول', qrX + qrSize / 2, qrY + qrSize + 6);
   if (mapPng) {
-    const ms = 96;
+    const ms = 90;
     const mx = PW / 2 - 30 - ms;
     const my = qrY + (qrSize - ms) / 2;
     doc.save().lineWidth(0.8).strokeColor(GOLD).roundedRect(mx - 4, my - 4, ms + 8, ms + 8, 5).stroke().restore();
@@ -229,9 +229,15 @@ function drawQrPage(doc, a, png, settings, logo, mapPng) {
   const footY = PH - 74;
   if (settings.signatory_name) {
     const sx = 40;
-    const sw = 150;
-    if (settings.signatory_title) doc.fillColor(INK).font(AR).fontSize(9.5).text(settings.signatory_title, sx, footY, opts(settings.signatory_title, { width: sw, align: 'center' }));
-    if (settings.signatory_name) doc.fillColor(GREEN).font(AR_BOLD).fontSize(11).text(settings.signatory_name, sx, footY + 14, opts(settings.signatory_name, { width: sw, align: 'center' }));
+    const sw = 160;
+    const sig = logoImage(settings, 'signature');
+    let sy = sig ? footY - 26 : footY;
+    if (settings.signatory_title) { doc.fillColor(INK).font(AR_BOLD).fontSize(10).text(settings.signatory_title, sx, sy, opts(settings.signatory_title, { width: sw, align: 'center' })); sy += 17; }
+    if (sig) {
+      try { doc.image(sig.buffer, sx + 15, sy, { fit: [sw - 30, 36], align: 'center', valign: 'center' }); } catch { /* unreadable signature */ }
+      sy += 37;
+    }
+    doc.fillColor(GREEN).font(AR_BOLD).fontSize(11).text(settings.signatory_name, sx, sy, opts(settings.signatory_name, { width: sw, align: 'center' }));
   }
   if (settings.contact_phone) {
     const label = 'للاستفسار وتأكيد الحضور';
