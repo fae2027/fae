@@ -169,10 +169,15 @@ function detail(doc, kind, text, y) {
 function drawQrPage(doc, a, png, settings, logo, mapPng) {
   doc.rect(0, 0, PW, PH).fill('#fffdf6');
   drawPattern(doc);
+  const logo2 = logoImage(settings, 'logo2');
+  if (logo2) {
+    // Faint 80th-anniversary watermark across the middle of the page.
+    const wm = PW * 0.72;
+    try { doc.save().opacity(0.07).image(logo2.buffer, (PW - wm) / 2, (PH - wm) / 2 + 20, { fit: [wm, wm], align: 'center', valign: 'center' }).restore(); } catch { /* unreadable logo */ }
+  }
   drawFrame(doc);
 
   let y = 32;
-  const logo2 = logoImage(settings, 'logo2');
   if (logo && logo2) {
     // Second logo on the left, union logo on the right.
     try { doc.image(logo2.buffer, 36, y, { fit: [118, 78], align: 'center', valign: 'center' }); } catch { /* unreadable logo */ }
